@@ -1,5 +1,5 @@
 // Bump release whenever any shell resource changes.
-const release = '3';
+const release = '4';
 const scopeRoot = self.registration.scope;
 const prefix = 'jiaankang:' + scopeRoot + ':shell:';
 const current = prefix + release;
@@ -12,6 +12,8 @@ const assets = [
   "icon-512.png",
   "library.js",
   "reader.js",
+  "metrics.js",
+  "members.js",
   "groups.js",
   "pdfjs/cmaps/78-EUC-H.bcmap",
   "pdfjs/cmaps/78-EUC-V.bcmap",

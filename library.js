@@ -25,7 +25,26 @@ const libStore = (() => {
   }
   return {
     list: (owner, valid) => access('readonly', store => store.index('owner').getAll(owner), valid),
+    removeAll: (owner, valid = () => true) => access('readwrite', store => {
+      const request = store.index('owner').getAllKeys(IDBKeyRange.only(owner));
+      request.onsuccess = () => {
+        if (!valid()) return store.transaction.abort();
+        for (const key of request.result) store.delete(key);
+      };
+      return request;
+    }, valid),
     add: (record, valid) => access('readwrite', store => store.add(record), valid),
+    // 在同一事务内读取最新记录再更新；不覆盖其他窗口的备注，也不复活已删除的资料。
+    editNote: (row, note, valid) => access('readwrite', store => {
+      const request = store.get([row.owner, row.id]);
+      request.onsuccess = () => {
+        const latest = request.result;
+        if (!valid() || !latest || (latest.note ?? '') !== (row.note ?? '')) return store.transaction.abort();
+        latest.note = note;
+        store.put(latest);
+      };
+      return request;
+    }, valid),
     remove: (owner, id, valid) => access('readwrite', store => store.delete([owner, id]), valid)
   };
 })();
@@ -72,6 +91,34 @@ function libOpenSample(year) {
     </div><p>此处展示原始示例值，不随摘要修订而改变。</p>`);
 }
 
+const libSegmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter('zh', {granularity:'grapheme'}) : null;
+function libNoteField() {
+  return `<label style="display:block">资料备注（选填）
+    <textarea rows="2" name="note" placeholder="例如：空腹复查，第二页有对比结果" style="display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;margin:5px 0;padding:10px;border-radius:11px;border:1px solid var(--line);background:var(--bg);color:var(--text);resize:vertical"></textarea>
+    <span data-counter aria-live="polite">0/50 字</span></label>`;
+}
+function libBindNote(form, initial = '') {
+  const field = form.elements.note, counter = form.querySelector('[data-counter]');
+  field.defaultValue = initial;
+  let composing = false;
+  function validate() {
+    if (composing) return false;
+    const text = field.value;
+    let count = 0;
+    for (const part of libSegmenter ? libSegmenter.segment(text) : text) count++;
+    const error = count > 50 ? '备注最多 50 字' : '';
+    counter.textContent = `${count}/50 字${error ? ' · '+error : ''}`;
+    counter.style.color = error ? 'var(--danger)' : 'var(--muted)';
+    field.setCustomValidity(error);
+    return !error;
+  }
+  field.oncompositionstart = () => { composing = true; field.setCustomValidity(''); };
+  field.oncompositionend = () => { composing = false; validate(); };
+  field.oninput = event => { if (!event.isComposing) validate(); };
+  validate();
+  return validate;
+}
+
 function library() {
   if (!cur() || cur().locked) return '';
   const now = new Date();
@@ -99,6 +146,7 @@ function library() {
       <p>仅导入虚构样例。本机未加密，不上传。清除站点数据会删除资料；已下载的副本需自行删除。</p>
       <label>检查日期<input name="examDate" type="date" required min="1900-01-01" max="${today}" value="${today}"></label>
       <label>资料标题<input name="caption" maxlength="60" required placeholder="例如：年度体检报告"></label>
+      ${libNoteField()}
       <label>选择或追加照片，或选一份 PDF<input name="attachment" disabled multiple type="file" accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp"></label>
       <p>照片可多选，按顺序合为一份资料。每个文件限 20 MB。离开前请保存。</p>
       <div data-draft></div>
@@ -106,6 +154,7 @@ function library() {
     </form>
     <div role="status" aria-live="polite">正在读取本机资料…</div>
     <div class="lib-row" style="justify-content:space-between"><b data-count>资料库</b><select aria-label="检查年份"><option value="">全部年份</option></select></div>
+    <label>搜索资料<input type="search" placeholder="搜索标题、备注、日期或文件名"></label>
     <div data-list></div>
   </section>`;
 }
@@ -124,7 +173,7 @@ async function libReadFile(file) {
   return new Blob([await file.arrayBuffer()], {type});
 }
 
-// 新记录以一个 IDB 键保存整个有序数组；旧记录仅读取，不迁移。
+// 新记录以一个 IDB 键保存整个有序数组；编辑旧记录备注不改变附件结构。
 function libPages(row) {
   return row.attachments || [{blob:row.blob, name:row.name}];
 }
@@ -167,12 +216,14 @@ async function libMount() {
   const form = root.querySelector('form'), button = form.querySelector('button');
   const select = root.querySelector('select'), list = root.querySelector('[data-list]');
   const status = root.querySelector('[role=status]');
-  const {examDate, caption, attachment} = form.elements;
+  const {examDate, caption, attachment, note} = form.elements;
+  const validateNote = libBindNote(form), search = root.querySelector('[type=search]');
   const files = libSamples(member);
   const draft = root.querySelector('[data-draft]');
   let pending = [];
   function busy(value) {
-    attachment.disabled = caption.disabled = examDate.disabled = value;
+    root.toggleAttribute('data-lib-busy', value);
+    attachment.disabled = caption.disabled = examDate.disabled = note.disabled = value;
     draft.inert = value;
     button.disabled = value || !pending.length;
   }
@@ -211,27 +262,60 @@ async function libMount() {
     status.textContent = text;
     status.classList.toggle('lib-error', error);
   }
+  function editNote(row) {
+    const dialog = libPreview('编辑备注 · '+row.title, `<form>${libNoteField()}
+      <p role="alert" style="color:var(--danger)"></p>
+      <button type="submit" style="width:100%;padding:12px;border:0;border-radius:12px;color:var(--accent);background:var(--soft)">保存备注</button></form>`);
+    const editor = dialog.querySelector('form'), field = editor.elements.note;
+    const validate = libBindNote(editor, row.note ?? '');
+    const close = dialog.querySelector('button');
+    const canClose = () => !field.disabled && (field.value === field.defaultValue || confirm('放弃未保存的备注修改？'));
+    dialog.oncancel = event => { if (!canClose()) event.preventDefault(); };
+    close.onclick = () => { if (canClose()) dialog.close(); };
+    field.focus();
+    editor.onsubmit = async event => {
+      event.preventDefault();
+      if (!valid() || field.disabled || !validate()) return;
+      const value = field.value.trim();
+      close.disabled = field.disabled = editor.querySelector('button').disabled = true;
+      try {
+        await libStore.editNote(row, value, valid);
+        if (!valid()) return;
+        row.note = value;
+        dialog.close(); draw(); notify('备注已保存');
+      } catch {
+        editor.querySelector('[role=alert]').textContent = '未保存，请重试。若资料已在其他窗口更改，请复制备注后重新打开资料库。';
+        close.disabled = field.disabled = editor.querySelector('button').disabled = false;
+      }
+    };
+  }
   function draw(year = select.value) {
     files.sort((a,b) => b.date.localeCompare(a.date));
     const years = [...new Set(files.map(item => item.date.slice(0,4)))];
     select.replaceChildren(new Option('全部年份',''), ...years.map(y => new Option(y+' 年', y)));
     select.value = years.includes(year) ? year : '';
-    const shown = files.filter(item => item.date.startsWith(select.value));
+    const query = search.value.trim().toLowerCase();
+    const shown = files.filter(item => item.date.startsWith(select.value) && (!query ||
+      [item.title, item.note, item.date, ...(item.year ? [] : libPages(item).map(page => page.name))]
+        .some(value => String(value ?? '').toLowerCase().includes(query))));
     root.querySelector('[data-count]').textContent = `资料库 · ${shown.length} 份`;
     list.innerHTML = shown.map((row,i) => `<article data-index="${i}">
       <strong>${esc(row.title)}</strong><p>${esc(row.date)} · ${row.year ? '样例' : libPages(row)[0].blob.type==='application/pdf' ? 'PDF' : `${libPages(row).length} 张照片`}</p>
+      ${row.note ? `<div style="white-space:pre-wrap">备注：${esc(row.note)}</div>` : ''}
       <div class="lib-row"><button type="button" data-action="preview">${row.year ? '查看原单' : '预览'}</button>
+      ${row.year ? '' : '<button type="button" data-action="edit-note">编辑备注</button>'}
       ${row.year ? '' : '<button type="button" data-action="delete" class="lib-error" style="margin-left:auto">删除</button>'}</div>
       ${row.year ? '' : libPages(row).map(({name,blob},j) => `<div class="lib-row">
         <small style="flex:1;min-width:0">${j+1}. ${esc(name)} · ${Math.ceil(blob.size/1024)} KB</small>
         ${libPages(row).length>1 ? `<button type="button" data-action="preview" data-page="${j}">查看第 ${j+1} 张</button>` : ''}
         <button type="button" data-action="download" data-page="${j}">下载</button></div>`).join('')}
-    </article>`).join('') || '<p>还没有资料，选择一份示例文件开始归档。</p>';
+    </article>`).join('') || (query ? '<p>没有匹配资料，请调整关键词或年份。</p>' : '<p>还没有资料，选择一份示例文件开始归档。</p>');
     list.onclick = async event => {
       const target = event.target.closest('button[data-action]');
       if (!target || !valid()) return;
       const row = shown[target.closest('article').dataset.index];
       if (row.year) return libOpenSample(row.year);
+      if (target.dataset.action === 'edit-note') return editNote(row);
       const index = Number(target.dataset.page || 0);
       if (target.dataset.action === 'preview') return openReader(libPages(row).slice(), index);
       if (target.dataset.action === 'download') return libDownload(row, index);
@@ -247,6 +331,8 @@ async function libMount() {
     };
   }
   select.onchange = () => draw();
+  search.oninput = event => { if (!event.isComposing) draw(); };
+  search.oncompositionend = () => draw();
   attachment.onchange = async () => {
     if (attachment.disabled || !valid() || !attachment.files.length) return;
     const selected = Array.from(attachment.files);
@@ -264,16 +350,16 @@ async function libMount() {
   };
   form.onsubmit = async event => {
     event.preventDefault();
-    if (!valid() || button.disabled) return;
+    if (!valid() || button.disabled || !validateNote()) return;
     const title = caption.value.trim(), date = examDate.value;
     if (!title) return notify('请填写资料标题', true);
     busy(true);
     notify('正在保存…');
     try {
-      const row = {owner, id: Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'), title, date, attachments:pending.slice()};
+      const row = {owner, id: Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'), title, date, note:note.value.trim(), attachments:pending.slice()};
       await libStore.add(row, valid);
       if (!valid()) return;
-      files.unshift(row); pending = []; form.reset(); showDraft(); draw(date.slice(0,4)); notify('已保存到本机');
+      files.unshift(row); pending = []; form.reset(); validateNote(); search.value = ''; showDraft(); draw(date.slice(0,4)); notify('已保存到本机');
     } catch (error) {
       if (valid()) notify(error.name === 'QuotaExceededError' ? '本机存储空间不足，请清理后重试' : error.constructor === Error ? error.message : '保存失败，请检查文件和浏览器存储权限', true);
     } finally { busy(false); }

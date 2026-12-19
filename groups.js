@@ -1,5 +1,4 @@
-// Load as a classic script after the app. Include this file in the offline cache.
-// Sync s.groups = data.groups alongside s.tasks on storage events. No file migration.
+// Load after members and metrics. Fold and manual order persist inside s.groups.
 (() => {
   'use strict';
   const originalFamily = pages.family;
@@ -15,17 +14,42 @@
   }
   // Actor is a temporary role-play identity, never the active health profile.
   let actor = 'me';
+  const active = id => known(id) && !s.members[id].locked;
+  window.groupActor = () => actor;
+  // Neither joining a group nor sharing task counts (legacy shared) grants access.
+  window.canViewHealth = id => {
+    if (!active(actor) || !active(id)) return false;
+    const m = s.members[id];
+    return actor === id || (actor === 'me' && ['proxy', 'private'].includes(m.kind)) ||
+      (Array.isArray(m.healthViewers) && m.healthViewers.includes(actor));
+  };
+  window.manageGroups = id => {
+    if (s.page !== 'family') return;
+    const root = appRoot.querySelector('.gm');
+    if (!root) return;
+    // Locate the relevant group without changing the simulated operator.
+    const group = valid(list()) && list().find(g => g.members.includes(id) && g.members.includes(actor));
+    if (group?.collapsed) change('toggle', group.id, actor);
+    const panel = appRoot.querySelector('.gm');
+    const target = Array.from(panel.querySelectorAll('[data-gm]')).find(el => el.dataset.gm === id);
+    (target || panel).scrollIntoView({block: target ? 'center' : 'start'});
+  };
+  const rank = (g, id) => g.owner === id ? 0 : g.admins.includes(id) ? 1 : 2;
+  const ageOf = id => window.canViewHealth(id) ? memberAge(s.members[id]) : null;
+  // Stable sort preserves insertion order for ties and any manual order within roles.
+  const ordered = g => [...g.members].sort((a, b) => rank(g, a) - rank(g, b) ||
+    (g.manualOrder === true ? 0 : (ageOf(b) ?? -1) - (ageOf(a) ?? -1)));
   const manages = g => g.owner === actor || g.admins.includes(actor);
   const removable = (g, id) => g.members.includes(id) && id !== g.owner &&
     (id === actor || g.owner === actor || (g.admins.includes(actor) && !g.admins.includes(id)));
-  const canMove = (from, to, id) => from !== to && removable(from, id) &&
+  const canMove = (from, to, id) => active(id) && from !== to && removable(from, id) &&
     (actor === id || manages(to)) && !to.members.includes(id);
   function detach(g, id) {
     g.members = g.members.filter(x => x !== id);
     g.admins = g.admins.filter(x => x !== id);
   }
   function change(action, groupId, id, value = '') {
-    if (s.page !== 'family' || !known(actor) || !valid(list())) return;
+    if (s.page !== 'family' || !active(actor) || !valid(list())) return;
     const denied = () => toast('权限不足或群组已变化，请重新选择');
     const groups = list().map(g => ({ ...g, members: [...g.members], admins: [...g.admins] }));
     const g = groups.find(x => x.id === groupId);
@@ -40,9 +64,28 @@
       if (!g || !known(id)) return denied();
       const owner = actor === g.owner, target = `「${name(id)}」`, title = `「${g.name}」`;
       switch (action) {
+        case 'toggle':
+          g.collapsed = !g.collapsed;
+          break;
+        case 'up':
+        case 'down': {
+          if (!manages(g)) return denied();
+          const ids = ordered(g), i = ids.indexOf(id), j = i + (action === 'up' ? -1 : 1);
+          if (i < 0 || !ids[j] || rank(g, id) !== rank(g, ids[j])) return denied();
+          [ids[i], ids[j]] = [ids[j], ids[i]];
+          g.members = ids;
+          g.manualOrder = true;
+          message = '已调整同角色顺序';
+          break;
+        }
+        case 'reset':
+          if (!manages(g)) return denied();
+          g.manualOrder = false;
+          message = '已恢复同角色按年龄排序';
+          break;
         case 'join':
         case 'add':
-          if (g.members.includes(id) || (action === 'join' ? id !== actor : !manages(g))) return denied();
+          if (!active(id) || g.members.includes(id) || (action === 'join' ? id !== actor : !manages(g))) return denied();
           g.members.push(id);
           message = `${target}已加入${title}`;
           break;
@@ -50,6 +93,7 @@
         case 'demote': {
           const promote = action === 'promote';
           if (!owner || id === actor || !g.members.includes(id) || g.admins.includes(id) === promote) return denied();
+          if (promote && !active(id)) return denied();
           if (promote) g.admins.push(id);
           else {
             question = `确认撤销${target}在${title}的管理员权限？`;
@@ -59,7 +103,7 @@
           break;
         }
         case 'transfer':
-          if (!owner || id === actor || !g.members.includes(id)) return denied();
+          if (!owner || id === actor || !active(id) || !g.members.includes(id)) return denied();
           question = `确认将${title}转让给${target}？你将成为普通成员。`;
           g.owner = id;
           g.admins = g.admins.filter(x => x !== id);
@@ -94,60 +138,72 @@
     if (question && !confirm(question + '\n本机档案、既有授权及其他群组不变。')) return;
     s.groups = groups;
     render();
-    toast(message);
+    if (message) toast(message);
   }
 
   const button = (action, label, danger = false) => `<button type="button" data-ga="${action}" class="${danger ? 'danger' : ''}">${label}</button>`;
   const option = (id, label, selected = false) => `<option value="${esc(id)}"${selected ? ' selected' : ''}>${esc(label)}</option>`;
-  function member(g, id) {
+  function member(g, id, index, ids) {
     const self = actor === id, owner = g.owner === id, admin = g.admins.includes(id);
     const remove = removable(g, id);
     const destinations = remove ? list().filter(to => canMove(g, to, id)) : [];
     const actions = [];
-    if (actor === g.owner && !owner) {
+    const allowed = window.canViewHealth(id);
+    if (manages(g)) {
+      if (index && rank(g, ids[index - 1]) === rank(g, id)) actions.push(button('up', '↑ 上移'));
+      if (index + 1 < ids.length && rank(g, ids[index + 1]) === rank(g, id)) actions.push(button('down', '↓ 下移'));
+    }
+    if (actor === g.owner && !owner && active(id)) {
       actions.push(admin ? button('demote', '撤销管理员', true) : button('promote', '设为管理员'), button('transfer', '转让群主'));
     }
     if (remove) actions.push(self ? button('leave', '退出群组', true) : button('remove', '移出群组', true));
     return `<div class="gm-person" data-gm="${esc(id)}">
-      <div class="row"><div class="grow gm-name" ${remove && !self ? 'data-hold' : ''}>${esc(name(id))}${self ? '（操作者）' : ''}<div class="small">${owner ? '群主' : admin ? '管理员' : '成员'}</div></div>
+      <div class="row">${memberAvatar(s.members[id])}<div class="grow gm-name" ${remove && !self ? 'data-hold' : ''}>${esc(name(id))}${self ? '（操作者）' : ''}<div class="small">${owner ? '群主' : admin ? '管理员' : '普通成员'}${allowed ? '' : active(id) ? ' · 概览未授权' : ' · 已锁定'}</div></div>
       ${destinations.length ? `<span class="gm-grip" data-grip aria-hidden="true">⠿ 拖动</span>` : ''}</div>
+      ${allowed ? healthCard(id) : ''}
       ${actions.length ? `<div class="row">${actions.join('')}</div>` : ''}
       ${destinations.length ? `<form data-gform="move" class="row"><select name="choice" aria-label="移动${esc(name(id))}到群组">${destinations.map(to => option(to.id, to.name)).join('')}</select><button>移动到该群</button></form>` : ''}
     </div>`;
   }
   function group(g) {
     const joined = g.members.includes(actor), owner = actor === g.owner;
-    const available = manages(g) ? Object.keys(s.members).filter(id => !g.members.includes(id)) : [];
-    return `<section data-group="${esc(g.id)}">
-      <div class="row"><b class="grow">${esc(g.name)} · ${g.members.length} 人</b>${joined ? `<span class="small">${owner ? '我是群主' : g.admins.includes(actor) ? '我是管理员' : '已加入'}</span>` : button('join', '加入群组')}</div>
-      ${joined ? g.members.map(id => member(g, id)).join('') : `<div class="small">群主：${esc(name(g.owner))} · 加入后可查看成员</div>`}
+    const header = `<section data-group="${esc(g.id)}">
+      <button class="row gm-toggle" type="button" data-ga="toggle" aria-expanded="${!g.collapsed}"><b class="grow">${esc(g.name)} · ${g.members.length} 人</b><span>${g.collapsed ? '展开 ▾' : '收起 ▴'}</span></button>`;
+    if (g.collapsed) return header + '</section>';
+    const available = manages(g) ? Object.keys(s.members).filter(id => active(id) && !g.members.includes(id)) : [];
+    return `${header}
+      ${joined ? `<div class="row"><span class="small grow">${owner ? '我是群主' : g.admins.includes(actor) ? '我是管理员' : '已加入'} · 同角色${g.manualOrder ? '手动排序' : '按可见年龄从大到小'}</span>${g.manualOrder && manages(g) ? button('reset', '恢复默认排序') : ''}</div>` + ordered(g).map((id, i, ids) => member(g, id, i, ids)).join('') : `<div class="row"><span class="small grow">群主：${esc(name(g.owner))} · 加入后可查看成员</span>${button('join', '加入群组')}</div>`}
       ${available.length ? `<form class="row gm-add" data-gform="add"><select name="choice" aria-label="选择加入${esc(g.name)}的家人">${available.map(id => option(id, name(id))).join('')}</select><button>添加成员</button></form>` : ''}
       ${owner ? `<div class="row gm-end"><span class="grow small">群主退出前须先转让群主，或解散此群。</span>${button('dissolve', '解散群组', true)}</div>` : ''}
     </section>`;
   }
   function panel() {
     if (!valid(list())) return '<div class="care"><section>无法读取群组，已保留原数据。家庭档案仍可使用。</section></div>';
-    if (!known(actor)) actor = Object.keys(s.members).find(id => s.members[id].kind === 'self') || s.who;
+    if (!active(actor)) actor = '';
     return `<style>
       .gm select{flex:1;min-width:0;max-width:100%;font:inherit;font-size:16px;padding:9px;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:44px}
       .gm .gm-person,.gm .gm-add,.gm .gm-end{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+      .gm .gm-toggle{width:100%;text-align:left;background:transparent;padding:0;color:var(--text)}.gm .gm-toggle span{color:var(--accent)}
+      .gm .gm-person>.row{flex-wrap:wrap}.gm .gm-name,.gm .gm-toggle b{overflow-wrap:anywhere;min-width:0}
       .gm .gm-name{padding:4px 0}.gm [data-hold],.gm-grip{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
       .gm .gm-grip{touch-action:none;padding:12px;color:var(--accent);cursor:grab;background:var(--soft);border-radius:12px}
       .gm form{margin-top:8px}.gm button{min-height:44px}.gm .gm-over{outline:3px solid var(--accent);background:var(--soft)}
       .gm-float{pointer-events:none;position:fixed;z-index:20;transform:translate(-50%,-125%);color:white;background:#235768;border-radius:10px;padding:8px 14px;max-width:70vw;overflow-wrap:anywhere}
     </style><div class="care gm"><section><b>家庭群组 · ${list().length}</b>
-      <label class="row">群组操作者（模拟）<select data-actor>${Object.keys(s.members).map(id => option(id, name(id), id === actor)).join('')}</select></label>
-      <div class="small">这里只切换群组身份，不切换档案。可加入多个群，加入或移动不会共享健康资料。</div>
+      <label class="row">群组操作者（模拟）<select data-actor>${!actor ? option('', '请选择操作者', true) : ''}${Object.keys(s.members).filter(active).map(id => option(id, name(id), id === actor)).join('')}</select></label>
+      <div class="small">切换身份仅预览群组权限，不会切换档案。加入或移动不会共享健康资料。选回本人即可返回档案。</div>
+      ${!actor ? '</section></div>' : `
       <form class="row" data-gform="create"><input class="grow" aria-label="新群名称" name="choice" required maxlength="20" placeholder="如：爸妈照护群"><button class="main">创建群组</button></form>
       ${list().length ? '<div class="small">长按成员姓名可移出。拖动手柄至其他群卡片，或选择目标群移动。管理他人移动需有两群管理权限。</div>' : ''}
-    </section>${list().map(group).join('')}</div>`;
+    </section>${list().map(group).join('')}</div>`}`;
   }
 
   const groupOf = el => el.closest('[data-group]')?.dataset.group;
   const memberOf = el => el.closest('[data-gm]')?.dataset.gm;
   appRoot.addEventListener('change', e => {
-    if (!e.target.matches('.gm [data-actor]') || !known(e.target.value)) return;
+    if (!e.target.matches('.gm [data-actor]') || !active(e.target.value)) return;
     actor = e.target.value;
+    toast('');
     render(false);
   });
   appRoot.addEventListener('click', e => {
@@ -234,7 +290,8 @@
   window.addEventListener('blur', cancel);
   pages.family = () => {
     cancel();
-    return panel() + originalFamily();
+    const groups = panel();
+    return originalFamily() + groups;
   };
-  if (s.page === 'family') render(false);
+  render(false);
 })();

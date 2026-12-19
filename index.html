@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob:; frame-src blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; frame-src blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#f3f4f8">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -11,13 +11,13 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <link rel="icon" href="./icon-192.png">
-<title>家安康 · 手机体验版 0.3</title>
+<title>家安康 · 手机体验版 0.4</title>
 <script src="./pwa.js"></script>
 <style>
 #notice{position:fixed;bottom:calc(80px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:20;background:#132638;color:white;max-width:min(90vw,410px);width:max-content;border-radius:14px;padding:12px 18px;pointer-events:none}
 #notice:empty,#storage:empty{display:none}#storage{padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:#fff2db;color:#733900;text-align:center}
-.uiFrame .uiPick{min-width:0;flex-shrink:1}.uiVersion{flex:none}.uiPerson{white-space:nowrap}
-@media(max-width:360px){.uiForm{grid-template-columns:1fr}.uiFrame .uiPick{max-width:42%}}
+.uiFrame .uiPick{min-width:0;flex-shrink:1}.uiVersion{flex:none}.uiPerson{white-space:nowrap;flex-wrap:wrap}.rec-body .avatar{display:grid;place-items:center;background:var(--soft);border-radius:50%;width:40px;height:40px}.uiFrame .uiForm{min-width:0}
+@media(max-width:360px){.uiFrame .uiForm{grid-template-columns:1fr}.uiFrame .uiPick{max-width:42%}}
 body .uiFrame,body .uiNav{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 body .uiHead{flex-wrap:wrap}body .uiThemes button,body .uiPick{min-height:44px;min-width:44px}
 #app input,#app textarea,#app select{font-size:16px;max-width:100%}
@@ -28,6 +28,7 @@ body .uiHead{flex-wrap:wrap}body .uiThemes button,body .uiPick{min-height:44px;m
 <noscript>本地演示需要启用 JavaScript。</noscript>
 <script src="./library.js"></script>
 <script src="./reader.js"></script>
+<script src="./metrics.js"></script>
 <script>
 function uiIcon(key,size=22){
   const paths={
@@ -67,11 +68,12 @@ function uiStyles(theme){
 }
 function shell(content){
   const theme=['ios','warm','clinic'].includes(s.theme)?s.theme:'ios';
-  const tabs={home:'首页',records:'档案',chat:'助手',plan:'提醒',family:'家庭'};
+  const acting=groupActor()!=='me';
+  const tabs=acting?{family:'家庭'}:{home:'首页',records:'档案',chat:'助手',plan:'提醒',family:'家庭'};
   return `${uiStyles(theme)}<div class="uiFrame ${{ios:'uiIos',warm:'uiWarm',clinic:'uiClinic'}[theme]}">
     <header class="uiHead"><div class="uiBrand">${uiIcon('brand',26)}家安康</div><div class="uiTools"><div class="uiThemes" role="group" aria-label="切换主题">${[['ios','原生蓝'],['warm','暖纸松绿'],['clinic','专业深蓝']].map(([id,label])=>`<button title="${label}" aria-label="${label}" aria-pressed="${id===theme}" onclick="s.theme='${id}';render()">${label.slice(0,2)}</button>`).join('')}</div></div></header>
-    <div class="uiPerson"><label class="uiPick"><span>${esc(cur().name)}</span>${uiIcon('down',18)}<select aria-label="切换家庭成员" onchange="pick(this.value)">${Object.entries(s.members).map(([id,m])=>`<option value="${esc(id)}" ${id===s.who?'selected':''}>${esc(m.name)}</option>`).join('')}</select></label>${cur().locked?'已锁定':({self:'本人',proxy:'授权代管',private:'私人代记'}[cur().kind]||'')}<span class="uiVersion">PWA 0.3 · 模拟</span></div>
-    ${phoneTips()}<main>${content}</main><nav class="uiNav" aria-label="主导航">${Object.entries(tabs).map(([id,label])=>`<button ${s.page===id?'aria-current="page"':''} onclick="go('${id}')">${uiIcon(id,23)}${label}</button>`).join('')}</nav></div>`;
+    <div class="uiPerson">${acting?'群组模拟 · 仅查看已授权概览':`<label class="uiPick"><span>${esc(cur().name)}</span>${uiIcon('down',18)}<select aria-label="切换家庭成员" onchange="pick(this.value)">${Object.entries(s.members).map(([id,m])=>`<option value="${esc(id)}" ${id===s.who?'selected':''}>${esc(m.name)}</option>`).join('')}</select></label>${cur().locked?'已锁定':({self:'本人',proxy:'授权代管',private:'私人代记'}[cur().kind]||'')}`}<span class="uiVersion">PWA 0.4 · 模拟</span></div>
+    ${phoneTips()}<main>${content}</main><nav class="uiNav" ${acting?'style="grid-template-columns:1fr"':''} aria-label="主导航">${Object.entries(tabs).map(([id,label])=>`<button ${s.page===id?'aria-current="page"':''} onclick="go('${id}')">${uiIcon(id,23)}${label}</button>`).join('')}</nav></div>`;
 }
 function uiTasks(){
   return s.tasks.map((t,i)=>({t,i})).filter(({t})=>t.who===s.who).sort((a,b)=>Number(!!a.t.done)-Number(!!b.t.done)||String(a.t.date).localeCompare(String(b.t.date)));
@@ -185,7 +187,7 @@ function plan(){
 
   function exam(m) {
     const e=m.exam;
-    if(!e) return `<section><strong>${esc(m.name)}暂无体检摘要</strong><p>可以先在资料库保存报告。导入的文件不会自动生成检验结果。</p><button onclick="go('records','library')">前往资料库</button></section>`;
+    if(!e) return `<section><strong>${esc(m.name)}暂无年度样例报告</strong><p>可以先在资料库保存报告。导入的文件不会自动生成检验结果。</p><button onclick="go('records','library')">前往资料库</button></section>`;
     const year=Number(e.date.slice(0,4));
     return `<div class="rec-row"><strong>${year} 年体检摘要</strong><small>${esc(m.name)} · 模拟数据</small></div>${lipid(m,year)}
       ${[['血常规',e.cbc],['肝胆 CT',e.ct]].map(([label,text])=>`<section><div class="rec-row"><strong>${label}</strong><time>${esc(e.date)}</time></div><p>${esc(text)}</p><div class="rec-row"><small>年度体检 · 关注点</small>${sample(year)}</div></section>`).join('')}
@@ -197,7 +199,7 @@ function plan(){
     const m=cur();
     if (!m || m.locked) return '';
     return `${style}<div class="rec-tabs" role="group" aria-label="档案分区">${[['info','个人信息'],['exam','体检摘要'],['library','资料库']].map(([id,label])=>`<button type="button" aria-pressed="${s.tab===id}" onclick="go('records','${id}')">${label}</button>`).join('')}</div>
-      ${s.tab==='library'?library():`<div class="rec-body">${s.tab==='exam'?exam(m):info(m)}</div>`}`;
+      ${s.tab==='library'?library():`<div class="rec-body">${s.tab==='exam'?metricPanel(m)+exam(m):memberProfile(s.who)+info(m)}</div>`}`;
   };
   window.recPreview = form => {
     if(form.dataset.owner!==s.who || cur().locked || !cur().exam) return;
@@ -276,7 +278,7 @@ function chat(){
     <div id="care-thread" class="thread" role="log" aria-label="私人对话">${turns||`<div class="bubble">当前是「${name}」的档案。想看最近的记录，还是一起读一读体检报告？</div>`}</div>
     <div id="care-draft"></div>
     <div class="row"><button onclick="askExam()">对比两年体检</button><button onclick="careAsk('最近的日常记录',true)">最近记录</button><button onclick="careAsk('记录血压 125/80',true)">记血压</button></div>
-    <form class="row" style="margin-top:12px" onsubmit="event.preventDefault();careAsk(this.elements.question.value)"><input class="grow" name="question" aria-label="向私人助手提问" autocomplete="off" required maxlength="300" placeholder="例如：记录妈妈血压 130/85"><button class="main">发送</button></form>
+    <form class="row" style="margin-top:12px" onsubmit="event.preventDefault();careAsk(this.elements.question.value)"><input class="grow" name="question" aria-label="向私人助手提问" autocomplete="off" required maxlength="300" placeholder="例如：记录血压 130/85"><button class="main">发送</button></form>
     <div class="small">如遇胸痛、呼吸困难等急症，请立即拨打 120。</div></div>`;
 }
 function askExam(){careAsk('帮我解读体检报告，和去年对比',true)}
@@ -289,7 +291,7 @@ function careAsk(raw,currentOnly=false){
   if(ids.length>1)return toast(emergency?careEmergency().text:'请一次只选择一位成员');
   if(ids.length===1){
     if(s.members[ids[0]].locked){if(!emergency)return toast('已移交本人，无法访问');toast(careEmergency().text);return}
-    s.who=ids[0];
+    if(ids[0]!==s.who)return toast(emergency?careEmergency().text:'请先切换到对应成员，再提问或记录');
   }
   const m=cur();let answer,draft;
   const bp=q.match(/(\d{2,3})\s*[/／]\s*(\d{2,3})/);
@@ -318,40 +320,9 @@ function careSave(form){
   cur().messages.push({q:'确认入档',text:`已记入「${cur().name}」：${date} · ${text}`,links:['info']});render();
 }
 
-function careNew(form){
-  const name=form.elements.nickname.value.trim();
-  if(!name||name.length>12||!form.elements.consent.checked)return toast('请填写称呼并确认已获得同意');
-  if(Object.values(s.members).some(m=>m.name===name))return toast('称呼已存在，请换一个');
-  const id='p'+Date.now();s.members[id]=makeMember(name,'private');pick(id);toast('已创建私人代记，默认不共享');
-}
-function careSet(form,action){
-  const m=cur();if(!form.isConnected||s.page!=='family'||s.who!==form.dataset.who||!m||m.locked)return;
-  if(action==='claim'&&m.kind!=='self'&&form.elements.owner.checked){m.locked=true;m.shared=false}
-  else if(action==='share'&&form.elements.owner.checked)m.shared=true;
-  else if(action==='revoke')m.shared=false;
-  else return toast('请先确认本人同意');
-  render();toast(m.locked?'已模拟移交，代记访问已关闭':m.shared?'已模拟授权':'已撤销共享');
-}
-function careConfirm(action,label,description){
-  return `<details><summary class="${action==='share'?'':'danger'}">${label}</summary><form data-who="${esc(s.who)}" onsubmit="event.preventDefault();careSet(this,'${action}')"><div class="small">${description}</div>${action==='revoke'?'':`<label><input name="owner" type="checkbox" required> ${action==='claim'?'模拟本人已核对档案并同意认领':'已获本人同意共享上述统计'}</label>`}<div class="row"><button type="button" class="grow" onclick="this.form.reset();this.closest('details').open=false">取消</button><button class="main grow">确认${action==='claim'?'移交':action==='share'?'授权':'撤销'}</button></div></form></details>`;
-}
-function family(){
-  const m=cur(),name=esc(m.name);
-  const people=Object.entries(s.members).map(([id,p])=>`<button class="row person" data-id="${esc(id)}" onclick="pick(this.dataset.id)"><span class="avatar">${esc(Array.from(p.name)[0])}</span><span class="grow">${esc(p.name)}<span class="small" style="display:block">${p.locked?'已移交本人 · 无访问权':`${{self:'本人',proxy:'已授权代管',private:'私人代记 · 无账号'}[p.kind]} · ${p.shared?'概览已共享':'未共享'}`}</span></span><span class="flag">${id===s.who?'当前':'切换 ›'}</span></button>`).join('');
-  const add=`<details><summary>＋ 创建私人代记</summary><form onsubmit="event.preventDefault();careNew(this)"><div class="small">家人无需注册。仅在本机代记，默认私密。</div><label>家人称呼<input name="nickname" required maxlength="12" autocomplete="off" placeholder="如：外婆"></label><label><input name="consent" type="checkbox" required> 已征得本人同意，允许我代记</label><button class="main">确认创建</button></form></details>`;
-  const head=`${careStyle()}<div class="care"><section><b>家庭成员</b>${people}${add}</section>`;
-  if(m.locked)return head+'<section>本人已认领。概览共享已撤销，原代记人不能继续查看或修改。</section></div>';
-  const tasks=s.tasks.filter(t=>t.who===s.who),done=tasks.filter(t=>t.done).length;
-  return `${head}<section><b>${name} → 家人小安（模拟）</b><div class="small">仅共享待办数量，只读、随更新变化。不含详情、对话、指标和原件。此演示不会发送任何数据。</div>
-    <div class="note" aria-live="polite"><b>对方视角预览</b><div>${m.shared?`待完成 ${tasks.length-done} 项 · 已完成 ${done} 项`:'尚未授权，无法查看概览'}</div></div>
-    ${m.shared?careConfirm('revoke','撤销共享','撤销后对方不能再查看，本地档案保留。'):careConfirm('share','共享概览',`将开放：待完成 ${tasks.length-done} 项 · 已完成 ${done} 项，直到撤销。`)}</section>
-    ${m.kind==='self'?'':`<section><b>${name} · 本人认领</b><div class="small">只模拟权限变化，不创建真实账号。</div>${careConfirm('claim','认领并移交档案','移交后将撤销概览共享，锁定原代记人的档案、资料和对话访问。此操作不能单独撤回。')}</section>`}</div>`;
-}
-
-;
 const namespace='jiaankang-pwa:'+new URL('./',location.href).pathname;
 const stateKey=namespace+':state', appRoot=document.getElementById('app');
-const pages={home,records:window.records,chat,plan,family};
+const pages={home,records:window.records,chat,plan,family:()=>''};
 function makeMember(name,kind){
   return {name,kind,locked:false,shared:false,height:null,weight:null,waist:null,logs:[],messages:[],exam:null};
 }
@@ -362,7 +333,7 @@ function demo(){
       exam:{date:'2026-12-15',ldl,originalLdl:ldl,prev,saved,cbc,ct}};
   }
   return {who:'dad',page:'home',tab:'info',theme:'ios',members:{
-    dad:sample('爸爸','proxy',172,73,91,3.86,3.42,false,'血红蛋白 145 g/L，白细胞与血小板未见异常标记。','提示轻度脂肪肝，建议由医生结合肝功能评估。','晚间血压 128/82 mmHg，散步 25 分钟。'),
+    dad:{metrics:metricDemo(),birthDate:'1978-01-01',...sample('爸爸','proxy',172,73,91,3.86,3.42,false,'血红蛋白 145 g/L，白细胞与血小板未见异常标记。','提示轻度脂肪肝，建议由医生结合肝功能评估。','晚间血压 128/82 mmHg，散步 25 分钟。')},
     me:sample('我','self',168,58,72,2.7,2.84,true,'血红蛋白 135 g/L，本次未见异常标记。','肝胆未见明显异常。','午休后步行 20 分钟。'),
     mom:sample('妈妈','private',160,56,76,3.1,3.06,true,'血红蛋白 126 g/L，本次未见异常标记。','提示肝小囊肿，请向医生确认随访安排。','早晨血压 118/76 mmHg。')
   },tasks:[{who:'dad',title:'晚饭后测量血压',date:'2026-12-19',done:false},{who:'dad',title:'带体检报告去复诊',date:'2026-12-22',done:false},{who:'mom',title:'整理检查资料',date:'2026-12-20',done:false}]};
@@ -370,7 +341,8 @@ function demo(){
 function restore(){
   const data=JSON.parse(localStorage.getItem(stateKey));
   if(!data)return demo();
-  if(!Object.hasOwn(data.members,data.who)||!Object.hasOwn(pages,data.page)||!Array.isArray(data.tasks))throw Error('invalid state');
+  if(!Object.hasOwn(data.members,'me')||!Object.hasOwn(pages,data.page)||!Array.isArray(data.tasks))throw Error('invalid state');
+  if(!Object.hasOwn(data.members,data.who))data.who='me';
   return data;
 }
 let s,toastTimer,saveDisabled=false;
@@ -389,6 +361,7 @@ function render(save=true){
     try{localStorage.setItem(stateKey,JSON.stringify(s));warning.textContent=''}
     catch{warning.textContent='档案未保存，请检查浏览器存储权限和剩余空间。'}
   }
+  if(groupActor()!=='me')s.page='family';
   const locked=cur().locked&&s.page!=='family';
   appRoot.innerHTML=shell(locked?careBlocked():pages[s.page]());
   appRoot.querySelectorAll('form').forEach(form=>form.autocomplete='off');
@@ -401,11 +374,10 @@ function go(page,tab='info'){
 function pick(id){if(Object.hasOwn(s.members,id)){s.who=id;toast('');go(s.page)}}
 window.addEventListener('storage',event=>{
   if(event.key!==stateKey&&event.key!==null)return;
-  try{const data=restore();s.members=data.members;s.tasks=data.tasks;s.groups=data.groups;if(!Object.hasOwn(s.members,s.who))s.who='dad';render(false)}
+  try{const data=restore();s.members=data.members;s.tasks=data.tasks;s.groups=data.groups;s.trash=data.trash;if(!Object.hasOwn(s.members,s.who))s.who='me';toast('');render(false)}
   catch{location.reload()}
 });
-render(false);
-
 </script>
+<script src="./members.js"></script>
 <script src="./groups.js"></script>
 </body></html>
