@@ -2,8 +2,8 @@ let availability = '准备离线资源…';
 let pendingWorker;
 function phoneTips(){
   return `<details id="tips"><summary>仅用模拟数据 · 本机未加密 · <span id="availability">${availability}</span></summary>
-    <p>请勿输入或导入真实健康资料。记录与文件仅存本机，不上传。能使用此设备或同源网站的人可能读取数据。重置或清除网站数据会丢失记录和文件。Safari 与主屏幕应用的存储可能分开。</p>
-    <p>助手、共享与提醒均为模拟，不发系统通知。仅导入可信的虚构 PDF、JPG、PNG 或 WebP，单份不超过 20 MB。</p>
+    <p>请勿输入或导入真实健康资料。记录与文件仅存本机，不上传。能使用此设备或同源网站的人可能读取数据。清除网站数据会丢失记录和文件。Safari 与主屏幕应用的存储可能分开。</p>
+    <p>助手、共享与提醒均为模拟，不发系统通知。仅导入可信的虚构 PDF、JPG、PNG 或 WebP，单个文件不超过 20 MB。</p>
     <p>在 iPhone 的 Safari 打开 HTTPS 网址，轻点「分享」→「添加到主屏幕」。若出现「作为网页 App 打开」，请开启它。</p>
     <p>首次从主屏幕启动请联网，等待「离线就绪」。系统清理网站数据后需重新联网。</p>
     <button id="applyUpdate" onclick="applyUpdate()" ${pendingWorker?'':'hidden'}>更新并重启体验版</button></details>`;

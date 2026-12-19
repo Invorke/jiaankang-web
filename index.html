@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob:; frame-src blob:; connect-src 'none'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob:; frame-src blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#f3f4f8">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -11,7 +11,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <link rel="icon" href="./icon-192.png">
-<title>家安康 · 手机体验版 0.2.1</title>
+<title>家安康 · 手机体验版 0.3</title>
 <script src="./pwa.js"></script>
 <style>
 #notice{position:fixed;bottom:calc(80px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:20;background:#132638;color:white;max-width:min(90vw,410px);width:max-content;border-radius:14px;padding:12px 18px;pointer-events:none}
@@ -19,13 +19,16 @@
 .uiFrame .uiPick{min-width:0;flex-shrink:1}.uiVersion{flex:none}.uiPerson{white-space:nowrap}
 @media(max-width:360px){.uiForm{grid-template-columns:1fr}.uiFrame .uiPick{max-width:42%}}
 body .uiFrame,body .uiNav{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
-body .uiHead{flex-wrap:wrap}body .uiThemes button,body .uiReset,body .uiPick{min-height:44px;min-width:44px}
+body .uiHead{flex-wrap:wrap}body .uiThemes button,body .uiPick{min-height:44px;min-width:44px}
 #app input,#app textarea,#app select{font-size:16px;max-width:100%}
 #tips{margin:6px 16px 0;padding:0 12px;border-radius:12px;background:var(--soft);font-size:13px}
 #tips summary{padding:11px 0;cursor:pointer;color:var(--accent);font-weight:600}
 #tips p{margin:0;padding:0 0 11px}#tips button{color:var(--accent);font-weight:600;min-height:44px}
 </style></head><body spellcheck="false"><div role="alert" id="storage"></div><div id="app"></div><div role="status" id="notice"></div>
-<noscript>本地演示需要启用 JavaScript。</noscript><script>
+<noscript>本地演示需要启用 JavaScript。</noscript>
+<script src="./library.js"></script>
+<script src="./reader.js"></script>
+<script>
 function uiIcon(key,size=22){
   const paths={
     home:'M3 10 12 3l9 7v9a2 2 0 0 1-2 2h-5v-7h-4v7H5a2 2 0 0 1-2-2Z',
@@ -34,7 +37,7 @@ function uiIcon(key,size=22){
     plan:'M7 3v4m10-4v4M3 10h18M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM8 15l2.5 2.5L16 13',
     family:'M6 9a4 4 0 1 0 8 0 4 4 0 0 0-8 0ZM2 20q1-5 8-5t8 5M17 6q5 3 0 6m1 3q4 1 4 5',
     brand:'M12 21C-7 9 6-2 12 7c6-9 19 2 0 14ZM6 12h3l2-3 2 6 2-3h3',
-    next:'M9 5l7 7-7 7', reset:'M3 5v6h6M3 11a9 9 0 1 1 2 7', check:'M5 12l5 5L19 7',
+    next:'M9 5l7 7-7 7', check:'M5 12l5 5L19 7',
     doc:'M5 3h10l4 4v14H5ZM14 3v5h5M9 12h6m-6 4h4',
     down:'M6 9l6 6 6-6',plus:'M4 12h16M12 4v16',remove:'M4 6h16M9 6V3h6v3m-9 0 1 15h10l1-15m-8 5v5m4-5v5'
   };
@@ -49,7 +52,7 @@ function uiStyles(theme){
     .uiFrame{background:var(--bg);max-width:480px;margin:auto;min-height:100vh;min-height:100dvh;overflow-wrap:anywhere;padding-bottom:calc(86px + env(safe-area-inset-bottom))}.uiFrame>main{padding:16px}
     .uiHead,.uiBrand,.uiPerson,.uiLine,.uiTitle,.uiTools,.uiThemes,.uiTodo,.uiMark,.uiGo,.uiGreeting{display:flex;align-items:center;gap:8px}.uiHead,.uiTitle,.uiGreeting{justify-content:space-between}
     .uiHead{padding:calc(10px + env(safe-area-inset-top)) 16px 6px}.uiBrand{font-weight:750;font-size:18px;gap:5px;flex:none}.uiBrand svg,.uiLine>svg:first-child{color:var(--accent)}
-    .uiTools{gap:4px}.uiThemes{border-radius:11px;background:var(--card);padding:3px;gap:0}.uiThemes button{font-size:12px;padding:7px 9px;border-radius:8px;color:var(--muted)}.uiThemes button[aria-pressed=true],.uiGo,.uiForm button{background:var(--accent);color:white}.uiReset{width:34px;height:40px;color:var(--muted);display:grid;place-items:center}
+    .uiTools{gap:4px}.uiThemes{border-radius:11px;background:var(--card);padding:3px;gap:0}.uiThemes button{font-size:12px;padding:7px 9px;border-radius:8px;color:var(--muted)}.uiThemes button[aria-pressed=true],.uiGo,.uiForm button{background:var(--accent);color:white}
     .uiPerson{margin:3px 16px 0;gap:6px;color:var(--muted);font-size:13px}.uiPick{display:flex;align-items:center;position:relative;color:var(--accent);font-weight:650;font-size:16px;max-width:54%;height:40px}.uiPick span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.uiPick svg,.uiLine svg{flex:none}.uiPick select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.uiPick:focus-within{outline:2px solid var(--accent)}.uiVersion{margin-left:auto;font-size:11px}
     .uiNav{position:fixed;z-index:10;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,480px);display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);padding:5px 0 calc(6px + env(safe-area-inset-bottom))}.uiNav button{display:grid;justify-items:center;align-content:center;gap:3px;min-height:52px;color:var(--muted);font-size:12px}.uiNav [aria-current=page]{color:var(--accent);font-weight:650}.uiNav [aria-current=page] svg{stroke-width:2;fill:var(--soft)}
     .uiGreeting h1{font-size:29px;letter-spacing:-.6px;margin:0}.uiGreeting small,.uiLine small,.uiTodo small,.uiNote{display:block;color:var(--muted);font-size:13px;font-weight:400}.uiGreeting{margin:0 0 16px}.uiTitle{margin:20px 2px 6px;font-size:18px;font-weight:650}.uiTitle button{display:flex;align-items:center;gap:3px;color:var(--accent);font-size:14px;min-height:40px;font-weight:400}
@@ -58,7 +61,7 @@ function uiStyles(theme){
     .uiRow{display:flex;align-items:center}.uiTodo{flex:1;min-width:0}.uiMark{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--muted);justify-content:center;flex:none}.uiTodo[aria-checked=true] .uiMark{background:var(--accent);border-color:transparent;color:white}.uiTodo[aria-checked=true] span{color:var(--muted);text-decoration:line-through}.uiDelete{width:40px;height:44px;color:var(--muted)}.uiNote{padding:18px 0;margin:0}
     .uiForm{padding-block:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}.uiForm input{background:var(--bg);border:1px solid var(--line);width:100%;min-width:0;border-radius:9px;padding:10px;font-size:16px}.uiForm input[type=text]{grid-column:1/-1}.uiForm button{border-radius:9px;padding:9px 16px}
     .uiWarm .uiBrand,.uiWarm .uiGreeting h1,.uiWarm .uiTitle,.uiWarm .uiLead b{font-family:'Songti SC',SimSun,serif;letter-spacing:1px}.uiWarm .uiGroup,.uiWarm .uiForm{border:1px solid var(--line)}.uiWarm .uiHead{border-bottom:1px solid var(--line)}.uiWarm .uiGo{border-radius:24px}
-    .uiClinic .uiHead,.uiClinic .uiNav{background:#102d52;color:white}.uiClinic .uiNav button,.uiClinic .uiReset,.uiClinic .uiBrand svg{color:#c3d6ed}.uiClinic .uiNav [aria-current=page]{color:white;background:#214979;border-radius:5px}.uiClinic .uiNav svg{fill:none}.uiClinic .uiThemes{border-radius:5px}.uiClinic .uiThemes button{border-radius:3px}.uiClinic .uiGroup,.uiClinic .uiForm{border-top:3px solid var(--accent)}.uiClinic .uiPerson{margin:0;background:var(--card);padding:3px 16px}.uiClinic .uiGreeting h1{font-size:24px}
+    .uiClinic .uiHead,.uiClinic .uiNav{background:#102d52;color:white}.uiClinic .uiNav button,.uiClinic .uiBrand svg{color:#c3d6ed}.uiClinic .uiNav [aria-current=page]{color:white;background:#214979;border-radius:5px}.uiClinic .uiNav svg{fill:none}.uiClinic .uiThemes{border-radius:5px}.uiClinic .uiThemes button{border-radius:3px}.uiClinic .uiGroup,.uiClinic .uiForm{border-top:3px solid var(--accent)}.uiClinic .uiPerson{margin:0;background:var(--card);padding:3px 16px}.uiClinic .uiGreeting h1{font-size:24px}
     @media(max-width:360px){.uiThemes button{padding-inline:6px}.uiBrand{font-size:16px}.uiHead{padding-inline:12px}.uiGroup{padding-inline:12px}.uiVersion{font-size:10px}.uiPerson{gap:4px}.uiGreeting h1{font-size:25px}}
   </style>`;
 }
@@ -66,8 +69,8 @@ function shell(content){
   const theme=['ios','warm','clinic'].includes(s.theme)?s.theme:'ios';
   const tabs={home:'首页',records:'档案',chat:'助手',plan:'提醒',family:'家庭'};
   return `${uiStyles(theme)}<div class="uiFrame ${{ios:'uiIos',warm:'uiWarm',clinic:'uiClinic'}[theme]}">
-    <header class="uiHead"><div class="uiBrand">${uiIcon('brand',26)}家安康</div><div class="uiTools"><div class="uiThemes" role="group" aria-label="切换主题">${[['ios','原生蓝'],['warm','暖纸松绿'],['clinic','专业深蓝']].map(([id,label])=>`<button title="${label}" aria-label="${label}" aria-pressed="${id===theme}" onclick="s.theme='${id}';render()">${label.slice(0,2)}</button>`).join('')}</div><button class="uiReset" title="重置演示" aria-label="重置演示" onclick="resetDemo()">${uiIcon('reset',18)}</button></div></header>
-    <div class="uiPerson"><label class="uiPick"><span>${esc(cur().name)}</span>${uiIcon('down',18)}<select aria-label="切换家庭成员" onchange="pick(this.value)">${Object.entries(s.members).map(([id,m])=>`<option value="${esc(id)}" ${id===s.who?'selected':''}>${esc(m.name)}</option>`).join('')}</select></label>${cur().locked?'已锁定':({self:'本人',proxy:'授权代管',private:'私人代记'}[cur().kind]||'')}<span class="uiVersion">PWA 0.2.1 · 模拟</span></div>
+    <header class="uiHead"><div class="uiBrand">${uiIcon('brand',26)}家安康</div><div class="uiTools"><div class="uiThemes" role="group" aria-label="切换主题">${[['ios','原生蓝'],['warm','暖纸松绿'],['clinic','专业深蓝']].map(([id,label])=>`<button title="${label}" aria-label="${label}" aria-pressed="${id===theme}" onclick="s.theme='${id}';render()">${label.slice(0,2)}</button>`).join('')}</div></div></header>
+    <div class="uiPerson"><label class="uiPick"><span>${esc(cur().name)}</span>${uiIcon('down',18)}<select aria-label="切换家庭成员" onchange="pick(this.value)">${Object.entries(s.members).map(([id,m])=>`<option value="${esc(id)}" ${id===s.who?'selected':''}>${esc(m.name)}</option>`).join('')}</select></label>${cur().locked?'已锁定':({self:'本人',proxy:'授权代管',private:'私人代记'}[cur().kind]||'')}<span class="uiVersion">PWA 0.3 · 模拟</span></div>
     ${phoneTips()}<main>${content}</main><nav class="uiNav" aria-label="主导航">${Object.entries(tabs).map(([id,label])=>`<button ${s.page===id?'aria-current="page"':''} onclick="go('${id}')">${uiIcon(id,23)}${label}</button>`).join('')}</nav></div>`;
 }
 function uiTasks(){
@@ -79,7 +82,7 @@ function uiRows(rows,editable=false){
 function uiChangeTask(i,remove=false){
   const t=s.tasks[i];
   if(!t||cur().locked||t.who!==s.who)return;
-  if(remove){if(!confirm('删除这条提醒？'))return;s.tasks.splice(i,1)}else t.done=!t.done;
+  if(remove){if(!confirm(`确定删除${cur().name}的提醒「${t.title}」？此操作无法撤销。`))return;s.tasks.splice(i,1)}else t.done=!t.done;
   render();
 }
 function uiAddTask(form){
@@ -222,230 +225,6 @@ function plan(){
 })();
 
 ;
-// 本机资料库：文件不进入成员 JSON，也不发给助手。
-const libStore = (() => {
-  let revision = 0;
-  function access(mode, operation, valid = () => true) {
-    const version = revision;
-    return new Promise((resolve, reject) => {
-      const open = indexedDB.open(namespace+':library', 1);
-      let blocked = false;
-      open.onblocked = () => { blocked = true; reject(new Error('blocked')); };
-      open.onerror = () => reject(open.error);
-      open.onupgradeneeded = () => {
-        const store = open.result.createObjectStore('files', {keyPath: ['owner', 'id']});
-        store.createIndex('owner', 'owner');
-      };
-      open.onsuccess = () => {
-        const db = open.result;
-        try {
-          if (blocked || version !== revision || !valid()) return reject(new Error('stale'));
-          const tx = db.transaction('files', mode);
-          const request = operation(tx.objectStore('files'));
-          tx.oncomplete = () => resolve(request.result);
-          tx.onabort = () => reject(tx.error || request.error);
-        } catch (error) { reject(error); }
-        finally { db.close(); }
-      };
-    });
-  }
-  return {
-    list: (owner, valid) => access('readonly', store => store.index('owner').getAll(owner), valid),
-    add: (record, valid) => access('readwrite', store => store.add(record), valid),
-    remove: (owner, id, valid) => access('readwrite', store => store.delete([owner, id]), valid),
-    clear: () => { revision++; return access('readwrite', store => store.clear()); },
-    version: () => revision
-  };
-})();
-
-async function libClear() {
-  document.querySelector('dialog[data-lib-preview]')?.close();
-  await libStore.clear();
-}
-
-function libSamples(member) {
-  const e = member?.exam;
-  if (!e || member.locked) return [];
-  const year = Number(e.date.slice(0, 4));
-  return [e.originalLdl, e.prev].map((value, i) => ({
-    year: year - i, date: (year - i) + e.date.slice(4), title: '年度体检原单',
-    value: Number(value).toFixed(2), cbc: i ? '' : e.cbc, ct: i ? '' : e.ct
-  }));
-}
-
-function libPreview(title, body, cleanup) {
-  const member = cur();
-  if (!member || member.locked) return;
-  const dialog = document.createElement('dialog');
-  dialog.dataset.libPreview = '';
-  dialog.setAttribute('aria-label', title);
-  dialog.style.cssText = 'width:min(92vw,560px);max-height:86dvh;box-sizing:border-box;overflow:auto;border:1px solid var(--line);border-radius:20px;padding:18px;margin:auto;color:var(--text);background:var(--card);overflow-wrap:anywhere;font-size:14px;line-height:1.65';
-  dialog.innerHTML = `<style>dialog[data-lib-preview]::backdrop{background:#0c1a2a88}</style>
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px"><strong>${esc(title)}</strong><button type="button" style="flex:none;padding:10px 14px;border:0;border-radius:12px;background:var(--soft);color:var(--accent)">关闭</button></div>${body}`;
-  dialog.querySelector('button').onclick = () => dialog.close();
-  document.body.append(dialog);
-  const watcher = new MutationObserver(() => {
-    if (cur() !== member || member.locked || !dialog.isConnected) dialog.close();
-  });
-  watcher.observe(document.body, {childList:true, subtree:true});
-  dialog.onclose = () => { watcher.disconnect(); dialog.remove(); cleanup?.(); };
-  dialog.showModal();
-  return dialog;
-}
-
-function libOpenSample(year) {
-  const member = cur();
-  const row = libSamples(member).find(item => item.year === Number(year));
-  if (!row) return toast('当前成员没有可查看的该年原单');
-  libPreview(row.year + ' 年度体检原单', `<div style="background:var(--soft);padding:16px;border-radius:14px">
-    <small>虚构样例 · 仅供演示</small><p>${esc(member.name)}　${esc(row.date)}</p>
-    <hr style="border:0;border-top:1px solid var(--line)"><p>低密度脂蛋白胆固醇（LDL-C）<br><strong style="font-size:23px">${esc(row.value)}</strong> mmol/L<br>参考上限 3.40 mmol/L</p>
-    ${row.cbc ? `<p><b>血常规</b><br>${esc(row.cbc)}</p>` : ''}
-    ${row.ct ? `<p><b>肝胆 CT</b><br>${esc(row.ct)}</p>` : ''}
-    </div><p>此处展示原始示例值，不随摘要修订而改变。</p>`);
-}
-
-function library() {
-  if (!cur() || cur().locked) return '';
-  const now = new Date();
-  const today = new Date(now.getTime() - now.getTimezoneOffset()*60000).toISOString().slice(0,10);
-  return `<section id="lib-v02" data-owner="${esc(s.who)}">
-    <style>
-    #lib-v02{font-size:14px;color:var(--text);overflow-wrap:anywhere;line-height:1.6}
-    #lib-v02 form,#lib-v02 article{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:15px;margin:10px 0}
-    #lib-v02 small,#lib-v02 p{color:var(--muted);font-size:13px;margin:5px 0}
-    #lib-v02 label{display:block;margin:10px 0;color:var(--text)}
-    #lib-v02 input,#lib-v02 select{font:inherit;box-sizing:border-box;color:var(--text);background:var(--bg);padding:9px;border-radius:11px;border:1px solid var(--line);max-width:100%;min-width:0}
-    #lib-v02 input{display:block;margin-top:4px;width:100%}
-    #lib-v02 button,#lib-v02 input::file-selector-button{font:inherit;border:0;border-radius:11px;padding:9px 13px;cursor:pointer;color:var(--accent);background:var(--soft)}
-    #lib-v02 form button{width:100%;font-weight:600;padding:12px}
-    #lib-v02 button:disabled{opacity:.55;cursor:wait}
-    #lib-v02 .lib-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px}
-    #lib-v02 .lib-error{color:var(--danger)}
-    </style>
-    <form>
-      <strong>${esc(cur().name)} · 添加本机资料</strong>
-      <p>仅导入虚构样例。本机未加密，不上传。清除站点数据或重置演示会删除资料；已下载的副本需自行删除。</p>
-      <label>检查日期<input name="examDate" type="date" required min="1900-01-01" max="${today}" value="${today}"></label>
-      <label>资料标题<input name="caption" maxlength="60" required placeholder="例如：年度体检报告"></label>
-      <label>PDF 或照片 · 单份不超过 20 MB<input name="attachment" required type="file" accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp"></label>
-      <button type="submit" disabled>保存到本机</button>
-    </form>
-    <div role="status" aria-live="polite">正在读取本机资料…</div>
-    <div class="lib-row" style="justify-content:space-between"><b data-count>资料库</b><select aria-label="检查年份"><option value="">全部年份</option></select></div>
-    <div data-list></div>
-  </section>`;
-}
-
-async function libReadFile(file) {
-  if (!file?.size) throw new Error('请选择非空文件');
-  if (file.size > 20 * 1024 * 1024) throw new Error('文件超过 20 MB，请缩小后再试');
-  const bytes = new Uint8Array(await file.slice(0,12).arrayBuffer());
-  const head = String.fromCharCode(...bytes);
-  let type;
-  if (head.startsWith('%PDF-')) type = 'application/pdf';
-  else if (head.startsWith('\xff\xd8\xff')) type = 'image/jpeg';
-  else if (head.startsWith('\x89PNG\r\n\x1a\n')) type = 'image/png';
-  else if (head.startsWith('RIFF') && head.slice(8) === 'WEBP') type = 'image/webp';
-  else throw new Error('无法识别文件，请使用 PDF、JPG、PNG 或 WebP');
-  return new Blob([await file.arrayBuffer()], {type});
-}
-
-function libDownload(row) {
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(row.blob);
-  link.download = row.title.replace(/[\\/:*?"<>|]/g, '_') + '.' + row.blob.type.split('/')[1];
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-}
-
-function libShowFile(row) {
-  const url = URL.createObjectURL(row.blob);
-  const pdf = row.blob.type === 'application/pdf';
-  const viewer = libPreview(row.title, `<p>${esc(row.date)} · ${esc(row.name)}</p>
-    ${pdf ? `<iframe title="PDF 本机预览" style="width:100%;height:53dvh;border:0" src="${url}"></iframe>` : `<img alt="本机照片预览" src="${url}" style="width:100%;max-height:55dvh;object-fit:contain">`}
-    <p>若无法预览，请下载后在本机查看。</p><button data-save type="button" style="padding:10px 16px;border:0;border-radius:12px;color:var(--accent);background:var(--soft)">下载</button>`, () => URL.revokeObjectURL(url));
-  if (viewer) viewer.querySelector('[data-save]').onclick = () => libDownload(row);
-  else URL.revokeObjectURL(url);
-}
-
-async function libMount() {
-  const root = document.getElementById('lib-v02');
-  const owner = s.who, member = cur(), version = libStore.version();
-  if (!root || root.dataset.owner !== String(owner) || !member || member.locked || root.dataset.ready) return;
-  root.dataset.ready = '1';
-  const valid = () => root.isConnected && owner === s.who && member === cur() && !member.locked && version === libStore.version();
-  const form = root.querySelector('form'), button = form.querySelector('button');
-  const select = root.querySelector('select'), list = root.querySelector('[data-list]');
-  const status = root.querySelector('[role=status]');
-  const {examDate, caption, attachment} = form.elements;
-  const files = libSamples(member);
-  function notify(text, error = false) {
-    status.textContent = text;
-    status.classList.toggle('lib-error', error);
-  }
-  function draw(year = select.value) {
-    files.sort((a,b) => b.date.localeCompare(a.date));
-    const years = [...new Set(files.map(item => item.date.slice(0,4)))];
-    select.replaceChildren(new Option('全部年份',''), ...years.map(y => new Option(y+' 年', y)));
-    select.value = years.includes(year) ? year : '';
-    const shown = files.filter(item => item.date.startsWith(select.value));
-    root.querySelector('[data-count]').textContent = `资料库 · ${shown.length} 份`;
-    list.innerHTML = shown.map((row,i) => `<article data-index="${i}">
-      <strong>${esc(row.title)}</strong><p>${esc(row.date)} · ${row.year ? '样例' : `${esc(row.blob.type.split('/')[1].toUpperCase())} · ${Math.ceil(row.blob.size/1024)} KB`}</p>
-      ${row.year ? '' : `<small>${esc(row.name)}</small>`}
-      <div class="lib-row"><button type="button" data-action="preview">${row.year ? '查看原单' : '预览'}</button>
-      ${row.year ? '' : '<button type="button" data-action="download">下载</button><button type="button" data-action="delete" class="lib-error" style="margin-left:auto">删除</button>'}</div>
-    </article>`).join('') || '<p>还没有资料，选择一份示例文件开始归档。</p>';
-    list.onclick = async event => {
-      const target = event.target.closest('button[data-action]');
-      if (!target || !valid()) return;
-      const row = shown[target.closest('article').dataset.index];
-      if (row.year) return libOpenSample(row.year);
-      if (target.dataset.action === 'preview') return libShowFile(row);
-      if (target.dataset.action === 'download') return libDownload(row);
-      if (!confirm(`确定删除「${row.title}」？此操作无法撤销。`)) return;
-      target.disabled = true;
-      try {
-        await libStore.remove(owner, row.id, valid);
-        if (!valid()) return;
-        const index = files.indexOf(row);
-        if (index >= 0) files.splice(index,1);
-        draw(); notify('已从本机删除');
-      } catch { if (valid()) { target.disabled = false; notify('删除失败，请刷新后重试', true); } }
-    };
-  }
-  select.onchange = () => draw();
-  attachment.onchange = () => {
-    if (!caption.value.trim()) caption.value = (attachment.files[0]?.name || '').replace(/\.[^.]+$/, '').slice(0,60);
-  };
-  form.onsubmit = async event => {
-    event.preventDefault();
-    if (!valid() || button.disabled) return;
-    const title = caption.value.trim(), date = examDate.value, file = attachment.files[0];
-    if (!title) return notify('请填写资料标题', true);
-    button.disabled = true;
-    notify('正在保存…');
-    try {
-      const blob = await libReadFile(file);
-      if (!valid()) return;
-      const row = {owner, id: Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'), title, date, name:file.name, blob};
-      await libStore.add(row, valid);
-      if (!valid()) return;
-      files.unshift(row); form.reset(); draw(date.slice(0,4)); notify('已保存到本机');
-    } catch (error) {
-      if (valid()) notify(error.name === 'QuotaExceededError' ? '本机存储空间不足，请清理后重试' : error.constructor === Error ? error.message : '保存失败，请检查文件和浏览器存储权限', true);
-    } finally { button.disabled = false; }
-  };
-  draw();
-  try {
-    const rows = await libStore.list(owner, valid);
-    if (!valid()) return;
-    files.push(...rows); draw(); notify(''); button.disabled = false;
-  } catch {
-    if (valid()) notify('无法读取本机资料。请允许浏览器使用 IndexedDB，关闭其他演示页后刷新重试。', true);
-  }
-}
 
 ;
 function careStyle(){return `<style>
@@ -594,7 +373,7 @@ function restore(){
   if(!Object.hasOwn(data.members,data.who)||!Object.hasOwn(pages,data.page)||!Array.isArray(data.tasks))throw Error('invalid state');
   return data;
 }
-let s,toastTimer,resetting=false,saveDisabled=false;
+let s,toastTimer,saveDisabled=false;
 try{s=restore()}catch{s=demo();saveDisabled=true}
 function cur(){return s.members[s.who]}
 function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -603,6 +382,7 @@ function toast(text){
   toastTimer=setTimeout(()=>el.textContent='',text.length>25?7500:2600);
 }
 function render(save=true){
+  document.querySelector('#attachmentReader .arClose')?.click();
   const warning=document.getElementById('storage');
   if(saveDisabled)warning.textContent='无法读取本机档案，当前为临时演示。';
   else if(save){
@@ -615,24 +395,17 @@ function render(save=true){
   if(!locked&&s.page==='records'&&s.tab==='library')libMount();
 }
 function go(page,tab='info'){
-  if(!Object.hasOwn(pages,page)||resetting)return;
+  if(!Object.hasOwn(pages,page))return;
   s.page=page;s.tab=tab;render();window.scrollTo(0,0);
 }
-function pick(id){if(Object.hasOwn(s.members,id)&&!resetting){s.who=id;toast('');go(s.page)}}
-async function resetDemo(){
-  if(resetting||!confirm('清除此网页应用内的全部本机档案、对话、提醒和导入文件（不含另行下载的副本），恢复虚构样例？此操作不能撤销。'))return;
-  resetting=appRoot.inert=true;
-  try{
-    await libClear();localStorage.removeItem(stateKey);s=demo();saveDisabled=false;document.getElementById('storage').textContent='';render(false);window.scrollTo(0,0);
-    if(!document.getElementById('storage').textContent)toast('已恢复演示数据');
-  }catch{render(false);toast('未能完整重置，请检查存储权限并关闭其他演示页面后重试。')}
-  finally{resetting=appRoot.inert=false}
-}
+function pick(id){if(Object.hasOwn(s.members,id)){s.who=id;toast('');go(s.page)}}
 window.addEventListener('storage',event=>{
   if(event.key!==stateKey&&event.key!==null)return;
-  try{const data=restore();s.members=data.members;s.tasks=data.tasks;if(!Object.hasOwn(s.members,s.who))s.who='dad';render(false)}
+  try{const data=restore();s.members=data.members;s.tasks=data.tasks;s.groups=data.groups;if(!Object.hasOwn(s.members,s.who))s.who='dad';render(false)}
   catch{location.reload()}
 });
 render(false);
 
-</script></body></html>
+</script>
+<script src="./groups.js"></script>
+</body></html>
