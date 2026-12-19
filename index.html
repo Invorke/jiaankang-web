@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob:; frame-src blob:; connect-src 'none'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f3f4f8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="家安康">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<link rel="icon" href="./icon-192.png">
+<title>家安康 · 手机体验版 0.2.1</title>
+<script src="./pwa.js"></script>
+<style>
+#notice{position:fixed;bottom:calc(80px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:20;background:#132638;color:white;max-width:min(90vw,410px);width:max-content;border-radius:14px;padding:12px 18px;pointer-events:none}
+#notice:empty,#storage:empty{display:none}#storage{padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:#fff2db;color:#733900;text-align:center}
+.uiFrame .uiPick{min-width:0;flex-shrink:1}.uiVersion{flex:none}.uiPerson{white-space:nowrap}
+@media(max-width:360px){.uiForm{grid-template-columns:1fr}.uiFrame .uiPick{max-width:42%}}
+body .uiFrame,body .uiNav{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+body .uiHead{flex-wrap:wrap}body .uiThemes button,body .uiReset,body .uiPick{min-height:44px;min-width:44px}
+#app input,#app textarea,#app select{font-size:16px;max-width:100%}
+#tips{margin:6px 16px 0;padding:0 12px;border-radius:12px;background:var(--soft);font-size:13px}
+#tips summary{padding:11px 0;cursor:pointer;color:var(--accent);font-weight:600}
+#tips p{margin:0;padding:0 0 11px}#tips button{color:var(--accent);font-weight:600;min-height:44px}
+</style></head><body spellcheck="false"><div role="alert" id="storage"></div><div id="app"></div><div role="status" id="notice"></div>
+<noscript>本地演示需要启用 JavaScript。</noscript><script>
+function uiIcon(key,size=22){
+  const paths={
+    home:'M3 10 12 3l9 7v9a2 2 0 0 1-2 2h-5v-7h-4v7H5a2 2 0 0 1-2-2Z',
+    records:'M2.5 8V6a2 2 0 0 1 2-2H9l2 2h8.5a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2V8h19M12 11v6m-3-3h6',
+    chat:'M21 11.5a9 8.5 0 0 1-12 8L4 21l1-5a9 8.5 0 1 1 16-4.5ZM8 12h1m2.5 0h1m2.5 0h1',
+    plan:'M7 3v4m10-4v4M3 10h18M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM8 15l2.5 2.5L16 13',
+    family:'M6 9a4 4 0 1 0 8 0 4 4 0 0 0-8 0ZM2 20q1-5 8-5t8 5M17 6q5 3 0 6m1 3q4 1 4 5',
+    brand:'M12 21C-7 9 6-2 12 7c6-9 19 2 0 14ZM6 12h3l2-3 2 6 2-3h3',
+    next:'M9 5l7 7-7 7', reset:'M3 5v6h6M3 11a9 9 0 1 1 2 7', check:'M5 12l5 5L19 7',
+    doc:'M5 3h10l4 4v14H5ZM14 3v5h5M9 12h6m-6 4h4',
+    down:'M6 9l6 6 6-6',plus:'M4 12h16M12 4v16',remove:'M4 6h16M9 6V3h6v3m-9 0 1 15h10l1-15m-8 5v5m4-5v5'
+  };
+  return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[key]}"/></svg>`;
+}
+function uiStyles(theme){
+  const palettes={ios:'#f3f4f8 #fff #17191f #636873 #0066d6 #dfe2e9 #eaf3ff #bf3533 18px #e2e6ee',warm:'#f7f3e8 #fffdf6 #263e33 #626856 #246449 #dedccc #e6efe2 #a74127 10px #eae4d7',clinic:'#edf2f8 #fff #122843 #536880 #154e91 #d1dce9 #e2edfa #ad3444 5px #dce5ef'};
+  const vars='bg card text muted accent line soft danger uiRadius uiDesk'.split(' ').map((k,i)=>`--${k}:${palettes[theme].split(' ')[i]}`).join(';');
+  return `<style>
+    :root{${vars};scroll-padding-bottom:100px}*{box-sizing:border-box}body{margin:0;background:var(--uiDesk);color:var(--text);font:15px/1.55 -apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif}
+    button,input,select,textarea{font:inherit;color:inherit}button{border:none;background:none;cursor:pointer;padding:0;touch-action:manipulation}button:active{opacity:.68}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    .uiFrame{background:var(--bg);max-width:480px;margin:auto;min-height:100vh;min-height:100dvh;overflow-wrap:anywhere;padding-bottom:calc(86px + env(safe-area-inset-bottom))}.uiFrame>main{padding:16px}
+    .uiHead,.uiBrand,.uiPerson,.uiLine,.uiTitle,.uiTools,.uiThemes,.uiTodo,.uiMark,.uiGo,.uiGreeting{display:flex;align-items:center;gap:8px}.uiHead,.uiTitle,.uiGreeting{justify-content:space-between}
+    .uiHead{padding:calc(10px + env(safe-area-inset-top)) 16px 6px}.uiBrand{font-weight:750;font-size:18px;gap:5px;flex:none}.uiBrand svg,.uiLine>svg:first-child{color:var(--accent)}
+    .uiTools{gap:4px}.uiThemes{border-radius:11px;background:var(--card);padding:3px;gap:0}.uiThemes button{font-size:12px;padding:7px 9px;border-radius:8px;color:var(--muted)}.uiThemes button[aria-pressed=true],.uiGo,.uiForm button{background:var(--accent);color:white}.uiReset{width:34px;height:40px;color:var(--muted);display:grid;place-items:center}
+    .uiPerson{margin:3px 16px 0;gap:6px;color:var(--muted);font-size:13px}.uiPick{display:flex;align-items:center;position:relative;color:var(--accent);font-weight:650;font-size:16px;max-width:54%;height:40px}.uiPick span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.uiPick svg,.uiLine svg{flex:none}.uiPick select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.uiPick:focus-within{outline:2px solid var(--accent)}.uiVersion{margin-left:auto;font-size:11px}
+    .uiNav{position:fixed;z-index:10;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,480px);display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);padding:5px 0 calc(6px + env(safe-area-inset-bottom))}.uiNav button{display:grid;justify-items:center;align-content:center;gap:3px;min-height:52px;color:var(--muted);font-size:12px}.uiNav [aria-current=page]{color:var(--accent);font-weight:650}.uiNav [aria-current=page] svg{stroke-width:2;fill:var(--soft)}
+    .uiGreeting h1{font-size:29px;letter-spacing:-.6px;margin:0}.uiGreeting small,.uiLine small,.uiTodo small,.uiNote{display:block;color:var(--muted);font-size:13px;font-weight:400}.uiGreeting{margin:0 0 16px}.uiTitle{margin:20px 2px 6px;font-size:18px;font-weight:650}.uiTitle button{display:flex;align-items:center;gap:3px;color:var(--accent);font-size:14px;min-height:40px;font-weight:400}
+    .uiGroup,.uiForm{background:var(--card);padding:0 16px;border-radius:var(--uiRadius)}.uiLine,.uiTodo{width:100%;text-align:left;gap:12px;min-height:60px;padding:13px 0}.uiLine+.uiLine,.uiRow+.uiRow{border-top:1px solid var(--line)}.uiLine span,.uiTodo span{flex:1;min-width:0}.uiLine>svg:last-child{color:var(--muted)}.uiLine b{font-size:16px;font-weight:600}.uiLine small{margin-top:3px}
+    .uiLead{padding:19px 0;align-items:flex-start}.uiLead>svg:first-child{margin-top:3px}.uiLead b{font-size:19px}.uiGo{padding:8px 14px;width:fit-content;border-radius:var(--uiRadius);font-style:normal;font-size:14px;margin-top:14px}.uiLead strong{font-size:25px;line-height:1.9;font-variant-numeric:tabular-nums}
+    .uiRow{display:flex;align-items:center}.uiTodo{flex:1;min-width:0}.uiMark{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--muted);justify-content:center;flex:none}.uiTodo[aria-checked=true] .uiMark{background:var(--accent);border-color:transparent;color:white}.uiTodo[aria-checked=true] span{color:var(--muted);text-decoration:line-through}.uiDelete{width:40px;height:44px;color:var(--muted)}.uiNote{padding:18px 0;margin:0}
+    .uiForm{padding-block:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}.uiForm input{background:var(--bg);border:1px solid var(--line);width:100%;min-width:0;border-radius:9px;padding:10px;font-size:16px}.uiForm input[type=text]{grid-column:1/-1}.uiForm button{border-radius:9px;padding:9px 16px}
+    .uiWarm .uiBrand,.uiWarm .uiGreeting h1,.uiWarm .uiTitle,.uiWarm .uiLead b{font-family:'Songti SC',SimSun,serif;letter-spacing:1px}.uiWarm .uiGroup,.uiWarm .uiForm{border:1px solid var(--line)}.uiWarm .uiHead{border-bottom:1px solid var(--line)}.uiWarm .uiGo{border-radius:24px}
+    .uiClinic .uiHead,.uiClinic .uiNav{background:#102d52;color:white}.uiClinic .uiNav button,.uiClinic .uiReset,.uiClinic .uiBrand svg{color:#c3d6ed}.uiClinic .uiNav [aria-current=page]{color:white;background:#214979;border-radius:5px}.uiClinic .uiNav svg{fill:none}.uiClinic .uiThemes{border-radius:5px}.uiClinic .uiThemes button{border-radius:3px}.uiClinic .uiGroup,.uiClinic .uiForm{border-top:3px solid var(--accent)}.uiClinic .uiPerson{margin:0;background:var(--card);padding:3px 16px}.uiClinic .uiGreeting h1{font-size:24px}
+    @media(max-width:360px){.uiThemes button{padding-inline:6px}.uiBrand{font-size:16px}.uiHead{padding-inline:12px}.uiGroup{padding-inline:12px}.uiVersion{font-size:10px}.uiPerson{gap:4px}.uiGreeting h1{font-size:25px}}
+  </style>`;
+}
+function shell(content){
+  const theme=['ios','warm','clinic'].includes(s.theme)?s.theme:'ios';
+  const tabs={home:'首页',records:'档案',chat:'助手',plan:'提醒',family:'家庭'};
+  return `${uiStyles(theme)}<div class="uiFrame ${{ios:'uiIos',warm:'uiWarm',clinic:'uiClinic'}[theme]}">
+    <header class="uiHead"><div class="uiBrand">${uiIcon('brand',26)}家安康</div><div class="uiTools"><div class="uiThemes" role="group" aria-label="切换主题">${[['ios','原生蓝'],['warm','暖纸松绿'],['clinic','专业深蓝']].map(([id,label])=>`<button title="${label}" aria-label="${label}" aria-pressed="${id===theme}" onclick="s.theme='${id}';render()">${label.slice(0,2)}</button>`).join('')}</div><button class="uiReset" title="重置演示" aria-label="重置演示" onclick="resetDemo()">${uiIcon('reset',18)}</button></div></header>
+    <div class="uiPerson"><label class="uiPick"><span>${esc(cur().name)}</span>${uiIcon('down',18)}<select aria-label="切换家庭成员" onchange="pick(this.value)">${Object.entries(s.members).map(([id,m])=>`<option value="${esc(id)}" ${id===s.who?'selected':''}>${esc(m.name)}</option>`).join('')}</select></label>${cur().locked?'已锁定':({self:'本人',proxy:'授权代管',private:'私人代记'}[cur().kind]||'')}<span class="uiVersion">PWA 0.2.1 · 模拟</span></div>
+    ${phoneTips()}<main>${content}</main><nav class="uiNav" aria-label="主导航">${Object.entries(tabs).map(([id,label])=>`<button ${s.page===id?'aria-current="page"':''} onclick="go('${id}')">${uiIcon(id,23)}${label}</button>`).join('')}</nav></div>`;
+}
+function uiTasks(){
+  return s.tasks.map((t,i)=>({t,i})).filter(({t})=>t.who===s.who).sort((a,b)=>Number(!!a.t.done)-Number(!!b.t.done)||String(a.t.date).localeCompare(String(b.t.date)));
+}
+function uiRows(rows,editable=false){
+  return `<div class="uiGroup">${rows.map(({t,i})=>`<div class="uiRow"><button class="uiTodo" role="checkbox" aria-checked="${!!t.done}" onclick="uiChangeTask(${i})"><i class="uiMark">${t.done?uiIcon('check',16):''}</i><span>${esc(t.title)}<small>${esc(t.date)}${t.date==='2026-12-19'?' · 演示日':''}</small></span></button>${editable?`<button class="uiDelete" aria-label="删除提醒：${esc(t.title)}" onclick="uiChangeTask(${i},true)">${uiIcon('remove',18)}</button>`:''}</div>`).join('')||'<p class="uiNote">暂无提醒</p>'}</div>`;
+}
+function uiChangeTask(i,remove=false){
+  const t=s.tasks[i];
+  if(!t||cur().locked||t.who!==s.who)return;
+  if(remove){if(!confirm('删除这条提醒？'))return;s.tasks.splice(i,1)}else t.done=!t.done;
+  render();
+}
+function uiAddTask(form){
+  if(cur().locked)return;
+  const title=form.elements.task.value.trim(),date=form.elements.date.value;
+  if(!title||!date)return toast('请填写提醒和日期');
+  s.tasks.push({who:s.who,title,date,done:false});render();
+}
+function home(){
+  if(cur().locked)return '';
+  const exam=cur().exam,rows=uiTasks();
+  const info=!exam?'还没有体检报告':exam.saved?'体检报告已归档':'体检报告待核对';
+  const sub=!exam?'在资料库保存报告照片或 PDF。':exam.saved?`<strong>${esc(String(exam.ldl))}</strong> mmol/L · LDL-C<br>${esc(exam.date)} 已核对`:`${esc(exam.date)} · 请对照原件确认识别结果`;
+  return `<div class="uiGreeting"><h1>健康概览</h1><small>12 月 19 日　周六</small></div>
+    <div class="uiGroup"><button class="uiLine uiLead" onclick="go('records','${exam?'exam':'library'}')">${uiIcon('doc',25)}<span><b>${info}</b><small>${sub}</small><i class="uiGo">${!exam?'打开资料库':exam.saved?'查看体检记录':'核对报告'}${uiIcon('next',14)}</i></span></button>
+    <button class="uiLine" onclick="${exam?.saved?'askExam()':"go('chat')"}">${uiIcon('chat',25)}<span><b>私人健康助手</b><small>${exam?.saved?'解读已核对的体检结果':'聊聊近况，记一条健康日志'} · 模拟</small></span>${uiIcon('next',16)}</button></div>
+    <div class="uiTitle">近期提醒<button onclick="go('plan')">${rows.length?'全部提醒':'添加提醒'}${uiIcon('next',15)}</button></div>${uiRows(rows.slice(0,3))}
+    <div class="uiTitle">健康档案</div><div class="uiGroup">${[['info','family','基础信息'],['exam','doc','体检记录'],['library','records','资料库']].map(([tab,icon,name])=>`<button class="uiLine" onclick="go('records','${tab}')">${uiIcon(icon)}<span>${name}</span>${uiIcon('next',16)}</button>`).join('')}</div>`;
+}
+function plan(){
+  if(cur().locked)return '';
+  const rows=uiTasks();
+  return `<div class="uiGreeting"><h1>健康提醒</h1><small>${rows.filter(({t})=>!t.done).length} 项待办</small></div>
+    <form class="uiForm" onsubmit="event.preventDefault();uiAddTask(this)"><input type="text" name="task" aria-label="提醒内容" placeholder="例如：复诊时带上体检报告" maxlength="80" required><input type="date" name="date" aria-label="提醒日期" value="2026-12-19" required><button type="submit">添加提醒</button></form>
+    <p class="uiNote">演示日期为 2026 年 12 月 19 日。提醒仅在本机展示，不发送系统通知。</p>${uiRows(rows,true)}`;
+}
+
+;
+;(() => {
+  const style = `<style>
+  .rec-tabs,.rec-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+  .rec-tabs{padding:4px;background:var(--soft);border-radius:15px;margin-bottom:14px}
+  .rec-tabs button,.rec-body button{font:inherit;font-size:14px;font-weight:600;color:var(--accent);cursor:pointer;border:0;border-radius:11px;background:var(--soft);padding:9px 11px;min-height:42px;line-height:1.5}
+  .rec-tabs button{color:var(--muted);background:transparent;padding-inline:2px}
+  .rec-tabs button[aria-pressed=true]{background:var(--card);color:var(--accent);box-shadow:0 2px 7px #0000000d}
+  .rec-body{font-size:14px;line-height:1.6;color:var(--text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;display:grid;grid-template-columns:minmax(0,1fr);gap:13px}
+  .rec-body *{box-sizing:border-box;min-width:0}.rec-body section{padding:16px;background:var(--card);border:1px solid var(--line);border-radius:19px}
+  .rec-body strong{font-size:17px}.rec-body p{margin:6px 0}.rec-body small,.rec-body time{color:var(--muted);font-size:12px}
+  .rec-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+  .rec-body .rec-link{background:none;padding:4px 0;min-height:36px;font-size:13px}.rec-body .rec-main{background:var(--accent);color:white;width:100%;margin-top:10px}
+  .rec-body input,.rec-body textarea{display:block;width:100%;max-width:100%;border-radius:11px;background:var(--bg);border:1px solid var(--line);font:inherit;font-size:16px;padding:9px 7px;color:var(--text);margin:5px 0}
+  .rec-body input[type=date]{width:100%;max-width:170px}.rec-body textarea{resize:vertical}
+  .rec-metrics{margin:15px 0 7px;text-align:center}.rec-metrics b{display:block;font-size:22px}.rec-metrics>*+div{border-left:1px solid var(--line)}
+  .rec-body form,.rec-rule{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+  .rec-body summary{cursor:pointer;font-weight:600;color:var(--accent);padding:9px 0}.rec-body details form{margin-top:0}
+  .rec-body .rec-badge{font-size:12px;font-weight:600;border-radius:10px;background:var(--soft);color:var(--accent);padding:3px 9px}
+  .rec-body .rec-warn{color:var(--danger)}.rec-value{font-size:32px;letter-spacing:-1px;margin-right:5px}
+  .rec-paper{background:var(--bg);padding:12px;border:1px solid var(--line);border-radius:10px;margin-block:10px}
+  .rec-body svg{width:100%;display:block;font-size:12px;fill:var(--text)}.rec-note{white-space:pre-wrap}
+  </style>`;
+  const fields = [['height','身高','cm',300],['weight','体重','kg',700],['waist','腰围','cm',400]];
+  const today = '2026-12-19';
+  const formFor = action => `<form data-owner="${esc(s.who)}" autocomplete="off" onsubmit="return recSubmit(this,'${action}')">`;
+  const submit = text => `<button type="submit" class="rec-main">${text}</button>`;
+  const sample = year => `<button type="button" class="rec-link" onclick="libOpenSample(${year})">查看原始资料 ›</button>`;
+  const followup = () => s.tasks.find(t => t.who === s.who && t.title === '血脂复查' && !t.done);
+  const original = e => e.originalLdl ?? ({dad:3.86,me:2.70,mom:3.10}[s.who] ?? e.ldl);
+
+  function info(m) {
+    const logs = [...m.logs].sort((a,b) => b.date.localeCompare(a.date));
+    return `<section><div class="rec-row"><strong>${esc(m.name)}的身体数据</strong><span class="rec-badge">${m.kind==='self'?'本人':m.kind==='proxy'?'授权代管':'私人代记'}</span></div>
+      <div class="rec-metrics">${fields.map(([key,label,unit])=>`<div><small>${label} · ${unit}</small><b>${esc(String(m[key] ?? '—'))}</b></div>`).join('')}</div>
+      <div class="rec-row"><small>${m.height && m.weight ? `BMI　${(m.weight / (m.height/100)**2).toFixed(1)} kg/m²`:'填写身高和体重后显示 BMI'}</small></div>
+      <details><summary>编辑身体数据</summary>${formFor('body')}<div class="rec-metrics">${fields.map(([key,label,unit,max])=>`<label>${label} <small>${unit}</small><input name="${key}" type="number" inputmode="decimal" step="0.1" min="0.1" max="${max}" placeholder="未填" value="${esc(String(m[key] ?? ''))}"></label>`).join('')}</div><small>可保留一位小数，清空表示未填写。</small>${submit('保存身体数据')}</form></details></section>
+      <section><div class="rec-row"><strong>日常记录</strong><small>${logs.length} 条</small></div>
+      ${formFor('log')}<label class="rec-row">记录日期<input type="date" name="when" required value="${today}" max="${today}"></label>
+      <textarea aria-label="日常记录内容" rows="2" name="note" maxlength="500" required placeholder="记下血压、运动、睡眠或身体感受…"></textarea>${submit('添加记录')}</form>
+      ${logs.map(l=>`<div class="rec-rule"><div class="rec-row"><time>${esc(l.date)}</time><small>${esc(l.source)}</small></div><p class="rec-note">${esc(l.text)}</p></div>`).join('') || '<p><small>还没有日常记录。</small></p>'}</section>`;
+  }
+
+  function chart(e,year) {
+    if(!Number.isFinite(e.prev)) return '<p>暂无上年数据可比较。</p>';
+    const diff = Math.round(e.ldl*100) - Math.round(e.prev*100);
+    const change = diff ? `较上年${diff>0?'升高':'降低'} ${(Math.abs(diff)/100).toFixed(2)} mmol/L` : '与上年持平';
+    const high=Math.max(e.ldl,e.prev,3.4)+0.15, low=Math.min(e.ldl,e.prev,3.4)-0.15;
+    const y = n => 23 + 64*(high-n)/(high-low);
+    return `<svg role="img" aria-label="${year-1} 年 ${e.prev.toFixed(2)}，${year} 年 ${e.ldl.toFixed(2)}，${change}" viewBox="0 0 280 117">
+      <path d="M0 ${y(3.4)}H280" stroke="var(--danger)" stroke-dasharray="4 4"/>
+      <path d="M35 ${y(e.prev)}L245 ${y(e.ldl)}" stroke="var(--accent)" stroke-width="3"/>
+      <g text-anchor="middle">${[e.prev,e.ldl].map((n,i)=>`<circle cx="${35+i*210}" cy="${y(n)}" r="5" fill="var(--accent)"/><text x="${35+i*210}" y="${y(n)-10}" font-weight="bold">${n.toFixed(2)}</text><text x="${35+i*210}" y="110">${year-1+i}</text>`).join('')}</g></svg>
+      <div class="rec-row"><b>${change}</b><small class="rec-warn">┄ 上限 3.40</small></div>`;
+  }
+
+  function lipid(m,year) {
+    const e=m.exam, raw=original(e).toFixed(2), task=followup();
+    const status = e.saved ? (e.ldl>3.4?'高于报告上限':'未超报告上限') : '待核对';
+    return `<section><div class="rec-row"><strong>血脂 · LDL-C</strong><span class="rec-badge ${!e.saved || e.ldl>3.4?'rec-warn':''}">${status}</span></div>
+      <div class="rec-row"><time>${esc(e.date)}</time>${sample(year)}</div>
+      <p>低密度脂蛋白胆固醇</p>
+      ${e.saved ? `<b class="rec-value">${e.ldl.toFixed(2)}</b> mmol/L <small>已确认${e.ldl!==original(e)?' · 已纠错':''}</small>${chart(e,year)}
+      <p>${e.ldl>3.4?'请带上报告与医生讨论个人目标和复查时间。':'个人血脂目标可能与报告上限不同，请咨询医生。'}</p>` : '<p>请先对照原始报告。确认前，本次识别值不会计入趋势或助手解读。</p>'}
+      <details ${e.saved?'':'open'}><summary>${e.saved?'查看与纠错':'核对样例报告'}</summary>${formFor('ldl')}
+      <div class="rec-paper"><small>原始样例 · ${esc(m.name)} · ${esc(e.date)}</small><div class="rec-row"><b>LDL-C　${raw}</b><small>上限 3.40 mmol/L</small></div></div>
+      <label>核对结果（mmol/L）<input name="ldlValue" type="number" step="0.01" inputmode="decimal" required min="0.01" max="99.99" value="${e.ldl.toFixed(2)}" oninput="recPreview(this.form)"></label>
+      <div class="rec-row"><small class="rec-warn" role="status">${e.ldl!==original(e)?'与原始样例不同，将按修改值入档。':''}</small><button type="button" class="rec-link" onclick="this.form.elements.ldlValue.value='${raw}';recPreview(this.form)">恢复原图值</button></div>
+      ${submit(e.saved?'确认更新档案':'确认无误，入档')}</form></details>
+      ${e.saved ? `<button type="button" class="rec-main" onclick="askExam()">问助手 · 解读体检报告</button>
+      ${task ? `<div class="rec-row rec-rule"><span>${esc(task.date)} · 血脂复查</span><button type="button" onclick="go('plan')">查看提醒</button></div>` : `${formFor('review')}<label class="rec-row">血脂复查<input type="date" name="when" aria-label="复查提醒日期" required min="${today}" value="2027-03-15"></label><div class="rec-row"><small>示例日期，请遵医嘱</small><button type="submit">添加复查提醒</button></div></form>`}` : ''}</section>`;
+  }
+
+  function exam(m) {
+    const e=m.exam;
+    if(!e) return `<section><strong>${esc(m.name)}暂无体检摘要</strong><p>可以先在资料库保存报告。导入的文件不会自动生成检验结果。</p><button onclick="go('records','library')">前往资料库</button></section>`;
+    const year=Number(e.date.slice(0,4));
+    return `<div class="rec-row"><strong>${year} 年体检摘要</strong><small>${esc(m.name)} · 模拟数据</small></div>${lipid(m,year)}
+      ${[['血常规',e.cbc],['肝胆 CT',e.ct]].map(([label,text])=>`<section><div class="rec-row"><strong>${label}</strong><time>${esc(e.date)}</time></div><p>${esc(text)}</p><div class="rec-row"><small>年度体检 · 关注点</small>${sample(year)}</div></section>`).join('')}
+      ${Number.isFinite(e.prev)?`<section><div class="rec-row"><strong>${year-1} 年 · 血脂</strong><time>${year-1}${esc(e.date.slice(4))}</time></div><div class="rec-row"><span>LDL-C　${e.prev.toFixed(2)} mmol/L</span>${sample(year-1)}</div></section>`:''}
+      <small>仅供体验，不代替医生诊疗。</small>`;
+  }
+
+  window.records = function() {
+    const m=cur();
+    if (!m || m.locked) return '';
+    return `${style}<div class="rec-tabs" role="group" aria-label="档案分区">${[['info','个人信息'],['exam','体检摘要'],['library','资料库']].map(([id,label])=>`<button type="button" aria-pressed="${s.tab===id}" onclick="go('records','${id}')">${label}</button>`).join('')}</div>
+      ${s.tab==='library'?library():`<div class="rec-body">${s.tab==='exam'?exam(m):info(m)}</div>`}`;
+  };
+  window.recPreview = form => {
+    if(form.dataset.owner!==s.who || cur().locked || !cur().exam) return;
+    const input=form.elements.ldlValue;
+    form.querySelector('[role=status]').textContent = !input.validity.valid ? '请输入 0.01 至 99.99，最多两位小数。' : Number(input.value)!==original(cur().exam) ? '与原始样例不同，将按修改值入档。' : '';
+  };
+  window.recSubmit = (form,action) => {
+    const m=cur(), f=form.elements;
+    if(!m || m.locked || !form.isConnected || form.dataset.owner!==s.who || !form.reportValidity()) return false;
+    if(action==='body') {
+      for(const [key] of fields) m[key]=f[key].value==='' ? null : Number(f[key].value);
+    } else if(action==='log') {
+      const text=f.note.value.trim();
+      if(!text) { toast('请输入记录内容'); return false; }
+      m.logs.unshift({date:f.when.value,text,source:m.kind==='self'?'本人记录':'家人代记'});
+    } else if(action==='ldl' && m.exam) {
+      m.exam.ldl=Number(f.ldlValue.value);
+      m.exam.saved=true;
+    } else if(action==='review' && m.exam?.saved) {
+      if(!followup()) s.tasks.push({who:s.who,title:'血脂复查',date:f.when.value,done:false});
+      go('plan'); return false;
+    } else return false;
+    render(); toast(action==='ldl'?'已入档，趋势已更新':'已保存'); return false;
+  };
+})();
+
+;
+// 本机资料库：文件不进入成员 JSON，也不发给助手。
+const libStore = (() => {
+  let revision = 0;
+  function access(mode, operation, valid = () => true) {
+    const version = revision;
+    return new Promise((resolve, reject) => {
+      const open = indexedDB.open(namespace+':library', 1);
+      let blocked = false;
+      open.onblocked = () => { blocked = true; reject(new Error('blocked')); };
+      open.onerror = () => reject(open.error);
+      open.onupgradeneeded = () => {
+        const store = open.result.createObjectStore('files', {keyPath: ['owner', 'id']});
+        store.createIndex('owner', 'owner');
+      };
+      open.onsuccess = () => {
+        const db = open.result;
+        try {
+          if (blocked || version !== revision || !valid()) return reject(new Error('stale'));
+          const tx = db.transaction('files', mode);
+          const request = operation(tx.objectStore('files'));
+          tx.oncomplete = () => resolve(request.result);
+          tx.onabort = () => reject(tx.error || request.error);
+        } catch (error) { reject(error); }
+        finally { db.close(); }
+      };
+    });
+  }
+  return {
+    list: (owner, valid) => access('readonly', store => store.index('owner').getAll(owner), valid),
+    add: (record, valid) => access('readwrite', store => store.add(record), valid),
+    remove: (owner, id, valid) => access('readwrite', store => store.delete([owner, id]), valid),
+    clear: () => { revision++; return access('readwrite', store => store.clear()); },
+    version: () => revision
+  };
+})();
+
+async function libClear() {
+  document.querySelector('dialog[data-lib-preview]')?.close();
+  await libStore.clear();
+}
+
+function libSamples(member) {
+  const e = member?.exam;
+  if (!e || member.locked) return [];
+  const year = Number(e.date.slice(0, 4));
+  return [e.originalLdl, e.prev].map((value, i) => ({
+    year: year - i, date: (year - i) + e.date.slice(4), title: '年度体检原单',
+    value: Number(value).toFixed(2), cbc: i ? '' : e.cbc, ct: i ? '' : e.ct
+  }));
+}
+
+function libPreview(title, body, cleanup) {
+  const member = cur();
+  if (!member || member.locked) return;
+  const dialog = document.createElement('dialog');
+  dialog.dataset.libPreview = '';
+  dialog.setAttribute('aria-label', title);
+  dialog.style.cssText = 'width:min(92vw,560px);max-height:86dvh;box-sizing:border-box;overflow:auto;border:1px solid var(--line);border-radius:20px;padding:18px;margin:auto;color:var(--text);background:var(--card);overflow-wrap:anywhere;font-size:14px;line-height:1.65';
+  dialog.innerHTML = `<style>dialog[data-lib-preview]::backdrop{background:#0c1a2a88}</style>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px"><strong>${esc(title)}</strong><button type="button" style="flex:none;padding:10px 14px;border:0;border-radius:12px;background:var(--soft);color:var(--accent)">关闭</button></div>${body}`;
+  dialog.querySelector('button').onclick = () => dialog.close();
+  document.body.append(dialog);
+  const watcher = new MutationObserver(() => {
+    if (cur() !== member || member.locked || !dialog.isConnected) dialog.close();
+  });
+  watcher.observe(document.body, {childList:true, subtree:true});
+  dialog.onclose = () => { watcher.disconnect(); dialog.remove(); cleanup?.(); };
+  dialog.showModal();
+  return dialog;
+}
+
+function libOpenSample(year) {
+  const member = cur();
+  const row = libSamples(member).find(item => item.year === Number(year));
+  if (!row) return toast('当前成员没有可查看的该年原单');
+  libPreview(row.year + ' 年度体检原单', `<div style="background:var(--soft);padding:16px;border-radius:14px">
+    <small>虚构样例 · 仅供演示</small><p>${esc(member.name)}　${esc(row.date)}</p>
+    <hr style="border:0;border-top:1px solid var(--line)"><p>低密度脂蛋白胆固醇（LDL-C）<br><strong style="font-size:23px">${esc(row.value)}</strong> mmol/L<br>参考上限 3.40 mmol/L</p>
+    ${row.cbc ? `<p><b>血常规</b><br>${esc(row.cbc)}</p>` : ''}
+    ${row.ct ? `<p><b>肝胆 CT</b><br>${esc(row.ct)}</p>` : ''}
+    </div><p>此处展示原始示例值，不随摘要修订而改变。</p>`);
+}
+
+function library() {
+  if (!cur() || cur().locked) return '';
+  const now = new Date();
+  const today = new Date(now.getTime() - now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  return `<section id="lib-v02" data-owner="${esc(s.who)}">
+    <style>
+    #lib-v02{font-size:14px;color:var(--text);overflow-wrap:anywhere;line-height:1.6}
+    #lib-v02 form,#lib-v02 article{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:15px;margin:10px 0}
+    #lib-v02 small,#lib-v02 p{color:var(--muted);font-size:13px;margin:5px 0}
+    #lib-v02 label{display:block;margin:10px 0;color:var(--text)}
+    #lib-v02 input,#lib-v02 select{font:inherit;box-sizing:border-box;color:var(--text);background:var(--bg);padding:9px;border-radius:11px;border:1px solid var(--line);max-width:100%;min-width:0}
+    #lib-v02 input{display:block;margin-top:4px;width:100%}
+    #lib-v02 button,#lib-v02 input::file-selector-button{font:inherit;border:0;border-radius:11px;padding:9px 13px;cursor:pointer;color:var(--accent);background:var(--soft)}
+    #lib-v02 form button{width:100%;font-weight:600;padding:12px}
+    #lib-v02 button:disabled{opacity:.55;cursor:wait}
+    #lib-v02 .lib-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px}
+    #lib-v02 .lib-error{color:var(--danger)}
+    </style>
+    <form>
+      <strong>${esc(cur().name)} · 添加本机资料</strong>
+      <p>仅导入虚构样例。本机未加密，不上传。清除站点数据或重置演示会删除资料；已下载的副本需自行删除。</p>
+      <label>检查日期<input name="examDate" type="date" required min="1900-01-01" max="${today}" value="${today}"></label>
+      <label>资料标题<input name="caption" maxlength="60" required placeholder="例如：年度体检报告"></label>
+      <label>PDF 或照片 · 单份不超过 20 MB<input name="attachment" required type="file" accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp"></label>
+      <button type="submit" disabled>保存到本机</button>
+    </form>
+    <div role="status" aria-live="polite">正在读取本机资料…</div>
+    <div class="lib-row" style="justify-content:space-between"><b data-count>资料库</b><select aria-label="检查年份"><option value="">全部年份</option></select></div>
+    <div data-list></div>
+  </section>`;
+}
+
+async function libReadFile(file) {
+  if (!file?.size) throw new Error('请选择非空文件');
+  if (file.size > 20 * 1024 * 1024) throw new Error('文件超过 20 MB，请缩小后再试');
+  const bytes = new Uint8Array(await file.slice(0,12).arrayBuffer());
+  const head = String.fromCharCode(...bytes);
+  let type;
+  if (head.startsWith('%PDF-')) type = 'application/pdf';
+  else if (head.startsWith('\xff\xd8\xff')) type = 'image/jpeg';
+  else if (head.startsWith('\x89PNG\r\n\x1a\n')) type = 'image/png';
+  else if (head.startsWith('RIFF') && head.slice(8) === 'WEBP') type = 'image/webp';
+  else throw new Error('无法识别文件，请使用 PDF、JPG、PNG 或 WebP');
+  return new Blob([await file.arrayBuffer()], {type});
+}
+
+function libDownload(row) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(row.blob);
+  link.download = row.title.replace(/[\\/:*?"<>|]/g, '_') + '.' + row.blob.type.split('/')[1];
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+}
+
+function libShowFile(row) {
+  const url = URL.createObjectURL(row.blob);
+  const pdf = row.blob.type === 'application/pdf';
+  const viewer = libPreview(row.title, `<p>${esc(row.date)} · ${esc(row.name)}</p>
+    ${pdf ? `<iframe title="PDF 本机预览" style="width:100%;height:53dvh;border:0" src="${url}"></iframe>` : `<img alt="本机照片预览" src="${url}" style="width:100%;max-height:55dvh;object-fit:contain">`}
+    <p>若无法预览，请下载后在本机查看。</p><button data-save type="button" style="padding:10px 16px;border:0;border-radius:12px;color:var(--accent);background:var(--soft)">下载</button>`, () => URL.revokeObjectURL(url));
+  if (viewer) viewer.querySelector('[data-save]').onclick = () => libDownload(row);
+  else URL.revokeObjectURL(url);
+}
+
+async function libMount() {
+  const root = document.getElementById('lib-v02');
+  const owner = s.who, member = cur(), version = libStore.version();
+  if (!root || root.dataset.owner !== String(owner) || !member || member.locked || root.dataset.ready) return;
+  root.dataset.ready = '1';
+  const valid = () => root.isConnected && owner === s.who && member === cur() && !member.locked && version === libStore.version();
+  const form = root.querySelector('form'), button = form.querySelector('button');
+  const select = root.querySelector('select'), list = root.querySelector('[data-list]');
+  const status = root.querySelector('[role=status]');
+  const {examDate, caption, attachment} = form.elements;
+  const files = libSamples(member);
+  function notify(text, error = false) {
+    status.textContent = text;
+    status.classList.toggle('lib-error', error);
+  }
+  function draw(year = select.value) {
+    files.sort((a,b) => b.date.localeCompare(a.date));
+    const years = [...new Set(files.map(item => item.date.slice(0,4)))];
+    select.replaceChildren(new Option('全部年份',''), ...years.map(y => new Option(y+' 年', y)));
+    select.value = years.includes(year) ? year : '';
+    const shown = files.filter(item => item.date.startsWith(select.value));
+    root.querySelector('[data-count]').textContent = `资料库 · ${shown.length} 份`;
+    list.innerHTML = shown.map((row,i) => `<article data-index="${i}">
+      <strong>${esc(row.title)}</strong><p>${esc(row.date)} · ${row.year ? '样例' : `${esc(row.blob.type.split('/')[1].toUpperCase())} · ${Math.ceil(row.blob.size/1024)} KB`}</p>
+      ${row.year ? '' : `<small>${esc(row.name)}</small>`}
+      <div class="lib-row"><button type="button" data-action="preview">${row.year ? '查看原单' : '预览'}</button>
+      ${row.year ? '' : '<button type="button" data-action="download">下载</button><button type="button" data-action="delete" class="lib-error" style="margin-left:auto">删除</button>'}</div>
+    </article>`).join('') || '<p>还没有资料，选择一份示例文件开始归档。</p>';
+    list.onclick = async event => {
+      const target = event.target.closest('button[data-action]');
+      if (!target || !valid()) return;
+      const row = shown[target.closest('article').dataset.index];
+      if (row.year) return libOpenSample(row.year);
+      if (target.dataset.action === 'preview') return libShowFile(row);
+      if (target.dataset.action === 'download') return libDownload(row);
+      if (!confirm(`确定删除「${row.title}」？此操作无法撤销。`)) return;
+      target.disabled = true;
+      try {
+        await libStore.remove(owner, row.id, valid);
+        if (!valid()) return;
+        const index = files.indexOf(row);
+        if (index >= 0) files.splice(index,1);
+        draw(); notify('已从本机删除');
+      } catch { if (valid()) { target.disabled = false; notify('删除失败，请刷新后重试', true); } }
+    };
+  }
+  select.onchange = () => draw();
+  attachment.onchange = () => {
+    if (!caption.value.trim()) caption.value = (attachment.files[0]?.name || '').replace(/\.[^.]+$/, '').slice(0,60);
+  };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (!valid() || button.disabled) return;
+    const title = caption.value.trim(), date = examDate.value, file = attachment.files[0];
+    if (!title) return notify('请填写资料标题', true);
+    button.disabled = true;
+    notify('正在保存…');
+    try {
+      const blob = await libReadFile(file);
+      if (!valid()) return;
+      const row = {owner, id: Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'), title, date, name:file.name, blob};
+      await libStore.add(row, valid);
+      if (!valid()) return;
+      files.unshift(row); form.reset(); draw(date.slice(0,4)); notify('已保存到本机');
+    } catch (error) {
+      if (valid()) notify(error.name === 'QuotaExceededError' ? '本机存储空间不足，请清理后重试' : error.constructor === Error ? error.message : '保存失败，请检查文件和浏览器存储权限', true);
+    } finally { button.disabled = false; }
+  };
+  draw();
+  try {
+    const rows = await libStore.list(owner, valid);
+    if (!valid()) return;
+    files.push(...rows); draw(); notify(''); button.disabled = false;
+  } catch {
+    if (valid()) notify('无法读取本机资料。请允许浏览器使用 IndexedDB，关闭其他演示页后刷新重试。', true);
+  }
+}
+
+;
+function careStyle(){return `<style>
+.care{font-size:15px;line-height:1.55;color:var(--text);overflow-wrap:anywhere}
+.care *{box-sizing:border-box}.care section,.care .bubble{background:var(--card);border-radius:18px;border:1px solid var(--line);padding:15px;margin-bottom:12px}
+.care .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.care .grow{flex:1;min-width:0}.care .small{font-size:13px;color:var(--muted);margin:5px 0}
+.care button,.care summary{cursor:pointer;font:inherit;font-weight:600;font-size:14px;background:var(--soft);color:var(--accent);border:0;border-radius:12px;padding:10px 12px;list-style:none;text-align:center;min-height:42px}
+.care summary::-webkit-details-marker{display:none}.care details[open]>summary{margin-bottom:10px}.care .main{background:var(--accent);color:white}.care .danger{color:var(--danger)}
+.care input:not([type=checkbox]){width:100%;min-width:0;font:inherit;font-size:16px;padding:10px;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:12px}
+.care label{display:block;margin:10px 0}.care input[type=checkbox]{width:17px;height:17px;vertical-align:middle;accent-color:var(--accent)}
+.care .person{width:100%;padding:12px 0;background:none;color:var(--text);text-align:left;border-radius:0}.care .person+.person{border-top:1px solid var(--line)}
+.care .avatar{background:var(--soft);color:var(--accent);border-radius:50%;width:40px;height:40px;display:grid;place-items:center;font-size:18px}
+.care .note{background:var(--soft);border-radius:12px;padding:12px;margin:12px 0}.care .thread{max-height:43vh;overflow:auto;scrollbar-width:thin;padding-right:2px;margin:12px 0}
+.care .bubble{max-width:95%;width:fit-content;margin-bottom:8px;padding:12px 14px;border-bottom-left-radius:5px;white-space:pre-line}.care .mine{margin-left:auto;background:var(--soft);border-radius:18px 18px 5px 18px;border-color:transparent}
+.care .src{padding:5px 8px;min-height:32px;font-size:13px;margin:8px 6px 0 0}.care .flag{color:var(--accent);font-size:13px}.care .row>.grow{flex-basis:0}
+</style>`}
+
+const careDay='2026-12-19';
+function careBlocked(){return `<div class="care">${careStyle()}<section>已移交本人，原代记人无权访问。</section></div>`}
+function careCritical(q){return /胸痛|胸口.{0,3}[痛疼]|胸闷|呼吸困难|喘不上|喘不过|窒息|大出血|昏迷|昏倒|晕厥|意识不清|失去意识|不省人事|抽搐|口角歪|偏瘫|言语不清|说话不清|单侧无力|剧烈头痛|自杀|轻生|自残|不想活/.test(q)}
+function careEmergency(){return {urgent:true,text:'如正在发生这些危险情况，请立即拨打 120（或当地急救电话），请身边人陪同，不要自行驾车或等待聊天回复。本助手不能代为呼救。'}}
+
+// 离线模型适配入口。只接收当前成员的最小上下文，不读取导入原件，不发网络请求。
+function careModel(q,{exam,latest}){
+  if(careCritical(q))return careEmergency();
+  if(/吃药|停药|用药|剂量|加药|减药|开药/.test(q))return {text:'我不能开药或调整剂量。请带上药品名称、剂量和近期检查结果，咨询医生或药师。'};
+  if(/体检|报告|胆固醇|血脂|ldl|去年|对比|血常规|CT|异常/i.test(q)){
+    if(!exam)return {text:'还没有已确认的体检数据。请先核对报告并保存，再来问我。',links:['exam']};
+    const year=Number(exam.date.slice(0,4));
+    if(/血常规|CT/i.test(q))return {text:`${exam.date} · ${/血常规/.test(q)?exam.cbc:exam.ct}\n这是样例摘要，请以报告原文和医生解释为准。`,links:[year,'exam']};
+    const delta=exam.ldl-exam.prev;
+    return {text:`${exam.date} 的 LDL-C 为 ${exam.ldl} mmol/L，${exam.ldl>3.4?'高于':'未超过'}这份样例的参考上限 3.4。与去年同期的 ${exam.prev} 相比，${delta===0?'没有变化':`${delta>0?'升高':'降低'} ${Math.abs(delta).toFixed(2)} mmol/L`}。\n个人目标还要结合病史等因素。建议带两年报告向医生确认目标和复查时间。`,links:[year,year-1,'exam']};
+  }
+  if(/最近|上次|日常|血压|记录/.test(q))return {text:latest?`最近一条相关记录 · ${latest.date}\n${latest.text}\n单次记录不能用于诊断。`:'没有找到相关记录。可以试试“记录血压 125/80”。',links:['info']};
+  return {text:'我可以回顾日常记录、比较已确认的体检指标，或帮你起草记录。这里只做离线模拟，不能诊断疾病。'};
+}
+function careSource(link){
+  if(Number.isInteger(link))return `<button class="src" onclick="libOpenSample(${link})">来源 · ${link} 原件 ↗</button>`;
+  if(link==='info'||link==='exam')return `<button class="src" onclick="go('records','${link}')">查看${link==='info'?'基本信息':'体检报告'} ›</button>`;
+  return '';
+}
+function chat(){
+  const m=cur();if(!m||m.locked)return careBlocked();
+  const name=esc(m.name);
+  const turns=m.messages.map(t=>`<div class="bubble mine">${esc(t.q)}</div><div class="bubble${t.urgent?' danger':''}" ${t.urgent?'role="alert"':''}>${esc(t.text)}${t.links?`<div>${t.links.map(careSource).join('')}</div>`:''}</div>`).join('');
+  queueMicrotask(()=>{const el=document.getElementById('care-thread');if(el)el.scrollTop=el.scrollHeight});
+  return `${careStyle()}<div class="care"><div class="row"><b class="grow">${name} · 私人助手</b><span class="flag">离线模拟</span></div>
+    <div class="small">对话保存在本机，不随概览共享。仅用虚构数据，不替代就医。</div>
+    <div id="care-thread" class="thread" role="log" aria-label="私人对话">${turns||`<div class="bubble">当前是「${name}」的档案。想看最近的记录，还是一起读一读体检报告？</div>`}</div>
+    <div id="care-draft"></div>
+    <div class="row"><button onclick="askExam()">对比两年体检</button><button onclick="careAsk('最近的日常记录',true)">最近记录</button><button onclick="careAsk('记录血压 125/80',true)">记血压</button></div>
+    <form class="row" style="margin-top:12px" onsubmit="event.preventDefault();careAsk(this.elements.question.value)"><input class="grow" name="question" aria-label="向私人助手提问" autocomplete="off" required maxlength="300" placeholder="例如：记录妈妈血压 130/85"><button class="main">发送</button></form>
+    <div class="small">如遇胸痛、呼吸困难等急症，请立即拨打 120。</div></div>`;
+}
+function askExam(){careAsk('帮我解读体检报告，和去年对比',true)}
+function careAsk(raw,currentOnly=false){
+  const q=raw.trim().slice(0,300);if(!q||!cur()||cur().locked)return;
+  const emergency=careCritical(q);
+  const record=/(记录|记下|记一[下笔]|帮.{0,6}记|代记|记血压|记个)/.test(q)&&!/(最近|上次|查看|查询|不要|别记)/.test(q);
+  const ids=currentOnly?[]:Object.keys(s.members).filter(id=>id!=='me'&&q.includes(s.members[id].name));
+  if(!ids.length&&/^(?:记录|记下|查看)?我(?:的|本人)/.test(q))ids.push('me');
+  if(ids.length>1)return toast(emergency?careEmergency().text:'请一次只选择一位成员');
+  if(ids.length===1){
+    if(s.members[ids[0]].locked){if(!emergency)return toast('已移交本人，无法访问');toast(careEmergency().text);return}
+    s.who=ids[0];
+  }
+  const m=cur();let answer,draft;
+  const bp=q.match(/(\d{2,3})\s*[/／]\s*(\d{2,3})/);
+  if(emergency)answer=careEmergency();
+  else if(record){
+    const text=bp?`血压 ${bp[1]}/${bp[2]} mmHg`:q.replace(m.name,'').replace(/^(?:请)?(?:帮我|帮)?(?:记录|记下|记一[下笔]|代记|记个|记)/,'').trim();
+    draft={text,date:q.includes('昨天')?'2026-12-18':careDay};
+    const high=bp&&(+bp[1]>=180||+bp[2]>=120);
+    answer={text:(high?'读数很高，请及时就医；伴胸痛、气促等请立即拨打 120。\n':'')+`请核对「${m.name}」的日期和内容。仅确认后才写入档案。`,urgent:!!high};
+  }else{
+    const latest=m.logs.filter(x=>!q.includes('血压')||x.text.includes('血压')).sort((a,b)=>b.date.localeCompare(a.date))[0];
+    answer=careModel(q,{exam:m.exam?.saved?m.exam:null,latest});
+  }
+  m.messages.push({q,...answer});go('chat');
+  if(draft){
+    const box=document.getElementById('care-draft');if(!box)return;
+    box.innerHTML=`<section><form data-who="${esc(s.who)}" onsubmit="event.preventDefault();careSave(this)"><b>待确认 · ${esc(m.name)}</b><label>记录日期<input type="date" name="day" required max="${careDay}" value="${draft.date}"></label><label>记录内容<input name="entry" required maxlength="300" value="${esc(draft.text)}"></label><div class="row"><button type="button" class="grow" onclick="render()">取消</button><button class="main grow">确认入档</button></div></form></section>`;
+    box.scrollIntoView({block:'nearest'});
+  }
+}
+function careSave(form){
+  if(!form.isConnected||s.page!=='chat'||s.who!==form.dataset.who||cur().locked)return;
+  const text=form.elements.entry.value.trim(),date=form.elements.day.value;
+  if(!text||text==='血压'||!date||date>careDay)return toast('请补全记录内容并检查日期');
+  cur().logs.unshift({date,text,source:'私人助手 · 手动确认'});
+  cur().messages.push({q:'确认入档',text:`已记入「${cur().name}」：${date} · ${text}`,links:['info']});render();
+}
+
+function careNew(form){
+  const name=form.elements.nickname.value.trim();
+  if(!name||name.length>12||!form.elements.consent.checked)return toast('请填写称呼并确认已获得同意');
+  if(Object.values(s.members).some(m=>m.name===name))return toast('称呼已存在，请换一个');
+  const id='p'+Date.now();s.members[id]=makeMember(name,'private');pick(id);toast('已创建私人代记，默认不共享');
+}
+function careSet(form,action){
+  const m=cur();if(!form.isConnected||s.page!=='family'||s.who!==form.dataset.who||!m||m.locked)return;
+  if(action==='claim'&&m.kind!=='self'&&form.elements.owner.checked){m.locked=true;m.shared=false}
+  else if(action==='share'&&form.elements.owner.checked)m.shared=true;
+  else if(action==='revoke')m.shared=false;
+  else return toast('请先确认本人同意');
+  render();toast(m.locked?'已模拟移交，代记访问已关闭':m.shared?'已模拟授权':'已撤销共享');
+}
+function careConfirm(action,label,description){
+  return `<details><summary class="${action==='share'?'':'danger'}">${label}</summary><form data-who="${esc(s.who)}" onsubmit="event.preventDefault();careSet(this,'${action}')"><div class="small">${description}</div>${action==='revoke'?'':`<label><input name="owner" type="checkbox" required> ${action==='claim'?'模拟本人已核对档案并同意认领':'已获本人同意共享上述统计'}</label>`}<div class="row"><button type="button" class="grow" onclick="this.form.reset();this.closest('details').open=false">取消</button><button class="main grow">确认${action==='claim'?'移交':action==='share'?'授权':'撤销'}</button></div></form></details>`;
+}
+function family(){
+  const m=cur(),name=esc(m.name);
+  const people=Object.entries(s.members).map(([id,p])=>`<button class="row person" data-id="${esc(id)}" onclick="pick(this.dataset.id)"><span class="avatar">${esc(Array.from(p.name)[0])}</span><span class="grow">${esc(p.name)}<span class="small" style="display:block">${p.locked?'已移交本人 · 无访问权':`${{self:'本人',proxy:'已授权代管',private:'私人代记 · 无账号'}[p.kind]} · ${p.shared?'概览已共享':'未共享'}`}</span></span><span class="flag">${id===s.who?'当前':'切换 ›'}</span></button>`).join('');
+  const add=`<details><summary>＋ 创建私人代记</summary><form onsubmit="event.preventDefault();careNew(this)"><div class="small">家人无需注册。仅在本机代记，默认私密。</div><label>家人称呼<input name="nickname" required maxlength="12" autocomplete="off" placeholder="如：外婆"></label><label><input name="consent" type="checkbox" required> 已征得本人同意，允许我代记</label><button class="main">确认创建</button></form></details>`;
+  const head=`${careStyle()}<div class="care"><section><b>家庭成员</b>${people}${add}</section>`;
+  if(m.locked)return head+'<section>本人已认领。概览共享已撤销，原代记人不能继续查看或修改。</section></div>';
+  const tasks=s.tasks.filter(t=>t.who===s.who),done=tasks.filter(t=>t.done).length;
+  return `${head}<section><b>${name} → 家人小安（模拟）</b><div class="small">仅共享待办数量，只读、随更新变化。不含详情、对话、指标和原件。此演示不会发送任何数据。</div>
+    <div class="note" aria-live="polite"><b>对方视角预览</b><div>${m.shared?`待完成 ${tasks.length-done} 项 · 已完成 ${done} 项`:'尚未授权，无法查看概览'}</div></div>
+    ${m.shared?careConfirm('revoke','撤销共享','撤销后对方不能再查看，本地档案保留。'):careConfirm('share','共享概览',`将开放：待完成 ${tasks.length-done} 项 · 已完成 ${done} 项，直到撤销。`)}</section>
+    ${m.kind==='self'?'':`<section><b>${name} · 本人认领</b><div class="small">只模拟权限变化，不创建真实账号。</div>${careConfirm('claim','认领并移交档案','移交后将撤销概览共享，锁定原代记人的档案、资料和对话访问。此操作不能单独撤回。')}</section>`}</div>`;
+}
+
+;
+const namespace='jiaankang-pwa:'+new URL('./',location.href).pathname;
+const stateKey=namespace+':state', appRoot=document.getElementById('app');
+const pages={home,records:window.records,chat,plan,family};
+function makeMember(name,kind){
+  return {name,kind,locked:false,shared:false,height:null,weight:null,waist:null,logs:[],messages:[],exam:null};
+}
+function demo(){
+  function sample(name,kind,height,weight,waist,ldl,prev,saved,cbc,ct,text){
+    return {...makeMember(name,kind),height,weight,waist,
+      logs:[{date:'2026-12-18',text,source:'虚构样例'}],
+      exam:{date:'2026-12-15',ldl,originalLdl:ldl,prev,saved,cbc,ct}};
+  }
+  return {who:'dad',page:'home',tab:'info',theme:'ios',members:{
+    dad:sample('爸爸','proxy',172,73,91,3.86,3.42,false,'血红蛋白 145 g/L，白细胞与血小板未见异常标记。','提示轻度脂肪肝，建议由医生结合肝功能评估。','晚间血压 128/82 mmHg，散步 25 分钟。'),
+    me:sample('我','self',168,58,72,2.7,2.84,true,'血红蛋白 135 g/L，本次未见异常标记。','肝胆未见明显异常。','午休后步行 20 分钟。'),
+    mom:sample('妈妈','private',160,56,76,3.1,3.06,true,'血红蛋白 126 g/L，本次未见异常标记。','提示肝小囊肿，请向医生确认随访安排。','早晨血压 118/76 mmHg。')
+  },tasks:[{who:'dad',title:'晚饭后测量血压',date:'2026-12-19',done:false},{who:'dad',title:'带体检报告去复诊',date:'2026-12-22',done:false},{who:'mom',title:'整理检查资料',date:'2026-12-20',done:false}]};
+}
+function restore(){
+  const data=JSON.parse(localStorage.getItem(stateKey));
+  if(!data)return demo();
+  if(!Object.hasOwn(data.members,data.who)||!Object.hasOwn(pages,data.page)||!Array.isArray(data.tasks))throw Error('invalid state');
+  return data;
+}
+let s,toastTimer,resetting=false,saveDisabled=false;
+try{s=restore()}catch{s=demo();saveDisabled=true}
+function cur(){return s.members[s.who]}
+function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toast(text){
+  const el=document.getElementById('notice');clearTimeout(toastTimer);el.textContent=text;
+  toastTimer=setTimeout(()=>el.textContent='',text.length>25?7500:2600);
+}
+function render(save=true){
+  const warning=document.getElementById('storage');
+  if(saveDisabled)warning.textContent='无法读取本机档案，当前为临时演示。';
+  else if(save){
+    try{localStorage.setItem(stateKey,JSON.stringify(s));warning.textContent=''}
+    catch{warning.textContent='档案未保存，请检查浏览器存储权限和剩余空间。'}
+  }
+  const locked=cur().locked&&s.page!=='family';
+  appRoot.innerHTML=shell(locked?careBlocked():pages[s.page]());
+  appRoot.querySelectorAll('form').forEach(form=>form.autocomplete='off');
+  if(!locked&&s.page==='records'&&s.tab==='library')libMount();
+}
+function go(page,tab='info'){
+  if(!Object.hasOwn(pages,page)||resetting)return;
+  s.page=page;s.tab=tab;render();window.scrollTo(0,0);
+}
+function pick(id){if(Object.hasOwn(s.members,id)&&!resetting){s.who=id;toast('');go(s.page)}}
+async function resetDemo(){
+  if(resetting||!confirm('清除此网页应用内的全部本机档案、对话、提醒和导入文件（不含另行下载的副本），恢复虚构样例？此操作不能撤销。'))return;
+  resetting=appRoot.inert=true;
+  try{
+    await libClear();localStorage.removeItem(stateKey);s=demo();saveDisabled=false;document.getElementById('storage').textContent='';render(false);window.scrollTo(0,0);
+    if(!document.getElementById('storage').textContent)toast('已恢复演示数据');
+  }catch{render(false);toast('未能完整重置，请检查存储权限并关闭其他演示页面后重试。')}
+  finally{resetting=appRoot.inert=false}
+}
+window.addEventListener('storage',event=>{
+  if(event.key!==stateKey&&event.key!==null)return;
+  try{const data=restore();s.members=data.members;s.tasks=data.tasks;if(!Object.hasOwn(s.members,s.who))s.who='dad';render(false)}
+  catch{location.reload()}
+});
+render(false);
+
+</script></body></html>

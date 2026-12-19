@@ -1,0 +1,10 @@
+{
+  "id":"./", "name":"家安康", "short_name":"家安康", "lang":"zh-CN",
+  "description":"家庭健康档案体验版，仅供模拟数据演示。",
+  "start_url":"./index.html", "scope":"./", "display":"standalone",
+  "background_color":"#f3f4f8", "theme_color":"#f3f4f8",
+  "icons":[
+    {"src":"./icon-192.png","type":"image/png","sizes":"192x192"},
+    {"src":"./icon-512.png","type":"image/png","sizes":"512x512"}
+  ]
+}
